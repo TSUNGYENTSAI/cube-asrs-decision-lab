@@ -1,0 +1,22 @@
+[project]
+name = "cube-asrs-decision-lab"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = ["salabim==26.0.8"]
+
+[project.optional-dependencies]
+web = ["fastapi==0.121.0", "uvicorn==0.38.0"]
+dev = ["pytest==8.4.2", "httpx==0.28.1"]
+
+[project.scripts]
+asrs = "asrs.cli:main"
+
+[build-system]
+requires = ["hatchling==1.27.0"]
+build-backend = "hatchling.build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/asrs"]

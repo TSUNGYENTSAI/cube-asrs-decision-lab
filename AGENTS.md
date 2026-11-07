@@ -7,11 +7,10 @@ Read [M1 architecture](docs/TOP_ACCESS_ARCHITECTURE_PROPOSAL_V0.md) and [Enginee
 ## Current authorization and responsibilities
 
 - M1 scope and the exact fixture, motion/policy semantics and implementation stack already have owner Implementation Go.
-- Current work is **Phase 0 Engineering Handoff** on the existing Draft PR #1: simplify docs, update Tracking Issue #3 and prepare A/B/C Issue drafts. Do not start Domain implementation during this phase.
-- **Codex executes**, provides evidence and revises the same PR; **ChatGPT reviews** architecture, Issue drafts, UI/UX and implementation evidence; **the owner makes final product and Merge decisions**. Do not assume automatic notifications or asynchronous review.
-- Review A/B/C drafts together before creating Issues. After that review and owner-authorized PR #1 merge, create the three Issues and link them from #3. Within the approved M1 scope, no separate owner approval per Issue is required.
-- Deliver A Domain/DES → B 3D/Replay → C Experiment/UX Integration in **three separate PRs**. A starts from `main` containing the approved design; B builds on merged A, C on merged A/B. Each PR has independent evidence and closes its own Issue. Keep #3 open until the complete M1 is accepted.
-- PR #2 at `b6d3bdb` has completed M1 alignment and UI/UX scope Review with no blocking design changes. Preserve the reviewed baseline for B; material UX changes require Review. It does not block A. Any merge, including design or implementation PRs, still requires explicit owner authorization.
+- PR #1 architecture and PR #2 UX are merged. Owner authorized stacked implementation on 2026-11-07: A → B → C, with independent tested commits and three Draft PRs, without waiting for intermediate merges.
+- **Codex executes**, provides evidence and revisions; **ChatGPT reviews**; **the owner decides acceptance and Merge**. Never merge automatically or claim M1 accepted.
+- Child Issues: A #5, B #6, C #7. Tracking #3 stays open until all runtime evidence and deliveries are accepted.
+- A starts from approved `main`; B builds on tested A; C on tested A/B. Preserve reviewed UX baseline `b6d3bdb`; material UX changes require Review.
 - Do not infer runtime acceptance from design approval. Avoid asserting GitHub APPROVE when author and reviewer share one identity; use a clearly identified review COMMENT. Codex self-checks do not substitute for ChatGPT Review.
 
 ## Implementation boundaries
