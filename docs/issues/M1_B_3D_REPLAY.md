@@ -1,6 +1,6 @@
 # [M1-B] Real 3D single-trial workflow and same-run replay
 
-**Draft for joint Review — do not create yet.** Parent: [M1 Tracking Issue #3](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/issues/3). One delivery PR. Depends on merged A and completed M1 alignment/UI-UX Review of [PR #2](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/pull/2). The [Review of `b6d3bdb`](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/pull/2#pullrequestreview-5813143623) already meets that UX scope gate with no blocking design changes. Owner decides design merges separately. Record the reviewed UX revision used in the implementation PR; A does not depend on UX merge.
+**Created: [Issue #6](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/issues/6). Owner authorized stacked implementation.** Parent: [M1 Tracking Issue #3](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/issues/3). One delivery PR. Depends on tested A checkpoint and completed M1 alignment/UI-UX Review of [PR #2](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/pull/2). The [Review of `b6d3bdb`](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/pull/2#pullrequestreview-5813143623) already meets that UX scope gate with no blocking design changes. Owner decides design merges separately. Record the reviewed UX revision used in the implementation PR; A does not depend on UX merge.
 
 ## Outcome and authority
 

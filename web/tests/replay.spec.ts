@@ -1,5 +1,6 @@
 import {test,expect} from '@playwright/test';
 import fs from 'node:fs';
+import {createHash} from 'node:crypto';
 import path from 'node:path';
 const root=path.resolve('..');
 const read=(name:string)=>JSON.parse(fs.readFileSync(path.join(root,'evidence',name+'.json'),'utf8'));
@@ -49,6 +50,10 @@ test('partial stops with attached cargo; corrupt and unsupported artifacts rejec
   const s=await state(page);expect(s.snapshot.robot.cargo).toBe('B03');expect(s.snapshot.ws).toBeNull();expect(s.pose.grip_z).toBe(4.5);
   await page.screenshot({path:path.join(root,'evidence/screenshots/partial-mid-raise.png'),fullPage:true});
   await page.locator('#play').click();await page.waitForTimeout(500);expect((await state(page)).t).toBeLessThanOrEqual(3500);await page.locator('#play').click();
+  const broken=structuredClone(partial);broken.intervals[1].from.grip_z=99;
+  const canonical=(v:any):string=>Array.isArray(v)?'['+v.map(canonical).join(',')+']':v!==null&&typeof v==='object'?'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canonical(v[k])).join(',')+'}':JSON.stringify(v);
+  const {artifact_digest,...payload}=broken;broken.artifact_digest=createHash('sha256').update(canonical(payload)).digest('hex');
+  await importArtifact(page,broken);await expect(page.locator('#message')).toContainText('Discontinuous phase pose');
   for(const change of ['schema','seq','hash']){const a=structuredClone(partial);if(change==='schema')a.manifest.schema='future';if(change==='seq')a.records[1].seq=999;if(change==='hash')a.records[0].snapshot.ws='B00';await importArtifact(page,a);await expect(page.locator('#message')).toHaveClass('error');expect((await state(page)).artifact.artifact_digest).toBe(partial.artifact_digest)}
 });
 

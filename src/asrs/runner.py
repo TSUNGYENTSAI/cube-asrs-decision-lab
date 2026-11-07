@@ -34,7 +34,7 @@ def source_identity():
 
 def run_trial(target='B00', policy=POLICIES[0], *, config=None, horizon=600000,
               wall_budget=30, selection=None, proposal=None):
-    config = deepcopy(config or fixture())
+    config = deepcopy(fixture() if config is None else config)
     run_id = str(uuid.uuid4())
     started = time.monotonic()
     manifest = {'schema': SCHEMA, 'run_id': run_id, 'fixture': config, 'initial_hash': digest(config),
@@ -65,7 +65,10 @@ def run_trial(target='B00', policy=POLICIES[0], *, config=None, horizon=600000,
             raise Rejected('invalid_policy_or_stop')
         if selection and selection['resolved_target'] != target:
             raise Rejected('selection_target_mismatch')
-        world = World(config)
+        try:
+            world = World(config)
+        except (KeyError, TypeError, ValueError) as error:
+            raise Rejected(f'malformed_fixture: {error}') from error
         if target not in world.bin_ids:
             raise Rejected('unknown_target')
         source = next(s for s, bins in world.stacks.items() if target in bins)
