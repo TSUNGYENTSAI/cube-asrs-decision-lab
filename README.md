@@ -24,3 +24,10 @@ Codex prepares and executes; ChatGPT reviews; the owner makes final product and 
 No surface staging, SKU/orders, WS service, return/restore, continuous workloads, multi-robot traffic, layout editor or occupancy sweep in M1. Later milestones require separate scope decisions.
 
 Use original implementations and synthetic scenarios, or appropriately licensed public sources. Never import former-employer code, documents, configurations, diagrams, customer data or proprietary algorithms, including into this private repository.
+
+## Research beyond M1
+
+The project has a longer-term **experiment-first** direction; M1 is a deliberately bounded ASRS study, not a general experiment engine. The following are research planning documents and **do not alter M1 scope or acceptance**:
+
+- [Optimization Research Catalog](docs/research/OPTIMIZATION_RESEARCH_CATALOG.md) — 24 proposed optimization questions across inventory/relocation, orders/tasks, multi-robot coordination, resources and joint policies; staged dependencies and S2 long-horizon study hypothesis.
+- [Experiment-first Platform Principles](docs/research/EXPERIMENT_FIRST_PLATFORM_PRINCIPLES.md) — stable ownership/evidence boundaries and three targeted extensibility-review questions; future domain capabilities require separate approval.
