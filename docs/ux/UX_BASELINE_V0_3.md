@@ -1,86 +1,118 @@
-# ASRS Research Lab — UX Baseline v0.3
+# ASRS Research Lab — UX v0.3 / M1 Alignment
 
-**Date:** 2026-11-07  
-**Status:** Owner-endorsed **visual / workflow direction for design review**. UX details and architecture integration are **proposed**, not an implementation approval.  
-**Artifact:** [Open the self-contained HTML + SVG prototype](../../prototypes/asrs-research-lab-v0.3.html) (download and open locally for interaction).  
-**Architecture review:** [Draft PR #1 — Top-access architecture proposal](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/pull/1) remains separate and unmerged.
+**Date:** 2026-11-07
 
-## Product intent
+**Status:** Owner-endorsed visual/workspace direction; M1 content revised for review. **Concept / Not Implemented.** This is not simulator, frontend-integration or merge authorization.
 
-Build a **research lab for comparing operating decisions in an abstract top-access ASRS**, not a live warehouse operations dashboard.
+**Artifact:** [Standalone HTML + SVG prototype](../../prototypes/asrs-research-lab-v0.3.html). Download and open locally; no server, installation or network dependency is required.
 
-Primary research journey:
+**Architecture baseline:** [PR #1 M1 proposal at `4f41f52`](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/blob/4f41f52b55bbb433d1c9d30768676e9f7b3a7cbf/docs/TOP_ACCESS_ARCHITECTURE_PROPOSAL_V0.md). [PR #2 joint UX review](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/pull/2#pullrequestreview-5812981075) requests this bounded alignment on the existing UX branch. Neither PR is merged by this revision.
 
-**Select a preset scenario → choose one candidate policy → run a comparison → select an example run → inspect its recorded events in the same spatial scene.**
+## Scope of this revision
 
-The initial UI deliberately exposes few decisions. It should not require users to configure simulation internals to begin a study.
+Retain the desktop light UI, one workspace, compact left setup, central spatial view, right results/decision context and in-place replay. Update M1 research content rather than redesigning the product.
 
-## Single-workspace interaction
+**Journey:** select any bin / Random Target → Nearest or Emptiest → Run Trial → result → replay in the same scene. A secondary **Compare All 27 Targets** opens paired results; selecting either policy's run leads to that run's inspection context.
 
-| Area | v0.3 interaction | Why it exists |
+M1 is one complete milestone: domain correctness, genuine interactive 3D, independent trials and basic controlled policy comparison. The old R1/P1 sequence and generic preset/workload platform assumptions no longer define this UX.
+
+## Fixed scene and controls
+
+Use architecture fixture **`m1-grid27-v1`**, not a configurable warehouse:
+
+- 3×3 stacks, maximum height 4; 27 bins / 36 capacity = 75% occupancy; 9 free stack positions.
+- Stack heights row-major: `[4,4,4;4,3,3;2,2,1]`.
+- S0–S8 follow row-major coordinates. B00–B26 are assigned bottom-to-top within each stack, exactly as in PR #1.
+- One original single-cell robot R0 starts at (1,0). One WS W0 is at (1,-1), connected through the (1,0) edge access.
+- All bins start in stacks. Each independent trial uses the same full initial scene; selecting a target does not remove it or mutate the fixture.
+
+| Area | M1-aligned interaction | Current prototype boundary |
 | --- | --- | --- |
-| **Left — Setup** | Warehouse preset; occupancy (60 / 75 / 90%); candidate relocation policy; compare action | Three decisions, no advanced configuration |
-| **Center — Scene** | Original SVG-based 2.5D representation of top-access storage grid, robots and ports; select stack or robot | Spatial interpretation, not control of live equipment |
-| **Right — Results** | Baseline vs candidate summary after mock comparison; throughput, extra relocations, completion; select an illustrative run | Quickly identify meaningful differences |
-| **In-place Replay** | Selected run, event timeline, play/pause/step and context inspector within the same workspace | Explain a run without navigating to another product area |
+| Left — fixed summary | Display scene identity, capacity, occupancy, robot and WS counts | No Warehouse / Occupancy selectors |
+| Left — target | Select B00–B26, including buried bins, or seeded Random Target; show stack and original depth | SVG click / layer cutaway and a keyboard-accessible select demonstrate selection; no simulated picking |
+| Left — policy | `nearest_stack_v1` / `emptiest_stack_v1` | Labels and semantics only; no policy execution |
+| Left — actions | Primary Run Trial; secondary Compare All 27 Targets | Create browser-local **request previews**, not runs or artifacts |
+| Center | Initial fixture / selected run, layer cutaway, one robot and WS | Original SVG concept only; **not** an implemented 3D renderer |
+| Right | Retrieval metrics, typed outcome, per-target pairs and original-depth grouping | Pending values; no manufactured performance or policy ranking |
+| In-place replay | Selected run's immutable artifact, simulation time, decisions/custody and playback controls | Layout preview shows “awaiting artifact”; playback is disabled and the scene remains explicitly initial-state-only |
 
-**States:** setup → comparison → selected-run replay. No separate Design / Analyze / Inspect pages are necessary for this first UX.
+**Policy meaning:** Nearest minimizes Manhattan distance from the target's source stack, ties by numeric Stack ID. Emptiest maximizes current free capacity, then minimizes that same distance, then uses numeric Stack ID. Both exclude the source stack and illegal/full destinations, and re-evaluate after each placement. The UI does not implement those rules or serve as their validator.
 
-Editing a scenario or policy after comparison **does not rewrite past displayed results**. The prototype displays a stale-results notice until a new comparison is generated. A production design must make immutable run/config references explicit rather than relying on browser-local state.
+Random Target is deliberately a small UI affordance: a fixed seed `20261107`, recorded draw index and resolved bin ID. The mock uses `ui-lcg32-v1` solely for reproducible selection (first three draws B12, B26, B10). **This is not a required simulator RNG algorithm.** M1 must save the actual resolved target/provenance and use the same target under both policies, regardless of the chosen implementation RNG.
 
-## Deliberate simplifications
+## Results and comparison semantics
 
-- Warehouse layout, robot count, order-generation assumptions, time model, seed/workload controls and experiment repetitions are hidden behind presets.
-- Advanced experiment matrix, sensitivity analysis, multiple decision families, customizable policy bundles, large tables, live KPIs and elaborate analytics are deferred.
-- The 2.5D scene is a **concept visualization**. It does not claim physically validated robot routes, safe multi-robot traffic or commercial AutoStore fidelity.
-- Desktop-only. No mobile or account/infrastructure workflow.
-- **No persistent storage or actual DES integration.**
+A trial ends only at **WS Release completion**, when custody transfers from robot to WS. Arrival at the dock is insufficient. No WS service, SKU/order quantity, target return, restore, surface staging or continuous order stream belongs in M1.
 
-## Evidence boundary — do not misrepresent the demo
+The right panel reserves these results:
 
-The HTML is a **standalone UX mock**: its scenarios, metrics, paired-input wording, run entries, decisions and replay events are authored illustrative values. Clicking “compare” does **not** run a simulation, and replay does **not** read a real event trace. No throughput, policy superiority, validity or statistical result can be inferred from those numbers.
+| Result | Meaning |
+| --- | --- |
+| Single Retrieval Completion Time | Simulated trial start to completed WS Release; excludes user think time, HTTP, rendering, reset and wall compute time |
+| Robot XY distance | Empty + loaded travel, including initial travel, blocker return trips and WS edge |
+| Handling time | Vertical motion plus grip/release; real results must expose those component times separately |
+| Blocker transfers | Completed blocker placements; expected to equal target original depth on a successful trial, **not** an expected optimization improvement |
+| Typed outcome | Completed, infeasible, policy_error, model_error, stalled, censored, timed_out or artifact_error; retain partial/failing runs |
 
-Before real experiments are labeled as such, the product must support:
-- An immutable scenario/model/policy/workload identity for every run; actual exogenous-input pairing rather than matching seed labels alone.
-- Results with defined metric units/denominators and **completed / failed / infeasible / censored / invalid** outcome handling. A completed-only summary must not hide unsuccessful samples.
-- Replay using **recorded state/evidence**, ordered by simulation-time and event sequence, not rerunning policy logic.
-- Policy proposals checked against domain legality by the simulation state owner.
-- Clear distinction among **DES simulation time**, UI playback position and wall-clock runtime.
+The mock's `not_executed` / “Awaiting execution” is a **UI state**, not a domain outcome or failure. Dashes are unavailable measurements, never zero. The old throughput / completion-% numbers, automatically improved candidate values and fabricated outlier runs have been removed. Even architecture's B00 55s/67s hand calculations are not displayed as measured results.
 
-These are **cross-team semantic requirements for review**, not approved endpoint names, schemas or implementation work.
+**Compare All** means 27 targets × 2 policies = **54 independent runs / 27 target pairs**, each reconstructed from the same initial scene, target, robot start, WS, timing model and stop conditions. It does not simulate 54 successive deliveries in one world. The UI identifies both policies for each target rather than using generic baseline/candidate labels.
 
-## Handoff to architecture review (not API design)
+Depth groups use initial blocker count: d0=9, d1=8, d2=6, d3=4 targets. In the real UI, summarize completion time/distance/handling by these groups and show matched-valid denominators alongside failure/partial counts. Only pairs with two successful, valid artifacts contribute time differences; exclusions remain visible. No invented confidence intervals or continuous workstation throughput.
 
-| UX need | Information the architecture must eventually supply | Decision boundary |
-| --- | --- | --- |
-| Scenario preset / occupancy | Identified scenario definition, configuration version, storage topology, derived scene projection | Which controls are actually changeable in the first real slice? |
-| Compare baseline / candidate | Frozen scenario, policy identity/configuration, realized workload identity, run origin and outcome | Is comparison available in P1, or a later slice after correct single-run replay? |
-| Results | Metrics with units, definitions, observation horizon and valid denominators; per-run statuses | Which one or two metrics are first available honestly? |
-| Select run | Stable run ID and reference to immutable run artifacts | How are mock items replaced by real runs? |
-| Scene and timeline | Scene projection; recorded operation/event/decision records with t, seq and entity identities | What is the minimal replay granularity and viewer fidelity? |
+The concept creates 54 **planned request slots** and displays `0 / 54 executed`, `0 / 27 paired-valid`, with all measurements pending. Those counters describe the mock's absence of execution, not an experiment result. The per-target table is scrollable; clicking either policy's pending slot demonstrates its individual inspection context.
 
-**Do not assume the visual prototype dictates backend ownership or technology.** The first technical slice may support one preset, one robot and one deterministic policy before comparison. In that case, the UI should progressively reveal only available actions; it must not quietly use synthetic metrics as a fallback for missing real capabilities.
+## Same-run 3D and replay handoff
 
-After the Architecture Draft PR review, reconcile this UX with the approved **R1 / P1** boundaries and capture any UI changes in this UX PR before asking for merge.
+**Actual M1 requires Three.js + TypeScript 3D:** rotatable/zoomable scene, selectable buried bins through cutaway, robot movement on the top XY plane, gripper/cargo vertical phases, and delivery at the edge WS. The current SVG is concept art and interaction scaffolding; it cannot satisfy that acceptance criterion. No Three.js, backend or simulator is added in this UX-only revision.
 
-## Review checklist
+The layer control only hides higher layers; it does not relocate blockers or change custody. SVG bins are individually labeled and keyboard-selectable. Decorative robot/WS lines do not intercept bin picking. Camera orbit and real 3D cutaway remain M1 implementation work, not hidden capabilities of this mock.
 
-- [ ] Owner confirms the single-workspace navigation and three-input setup.
-- [ ] Owner confirms which first real slice must be user-visible before adding experiments.
-- [ ] Codex maps scenario / run / metrics / recorded replay semantics to approved architecture without copying the mock's fake data contracts.
-- [ ] UX review addresses failure, censored and invalid run representation before live comparisons.
-- [ ] Owner explicitly approves scope, provenance and merge; **this Draft PR must not be treated as implementation authorization**.
+For production integration:
 
-## Reproduction / current validation
+1. A result row identifies **its own immutable run ID and artifact**. Changing setup creates a new request; it never rewrites a prior run.
+2. Scene state, simulation timestamp/sequence, decision inspector, bin custody and action intervals all come from that artifact. Do not rerun policies during replay.
+3. Grip completion transfers stack→robot custody; Release transfers robot→stack/WS. A bin must not appear twice or teleport because the view independently guesses state.
+4. Playback speed changes viewing pace, not simulation time or metrics. Reset Replay reopens the same artifact at its beginning; Run creates a new run from the fixed initial scene.
+5. Failure/partial artifacts stop at their last trustworthy state. Unsupported/corrupt artifacts show an explicit error; never substitute authored mock events or metrics.
 
-1. Download `prototypes/asrs-research-lab-v0.3.html` and open it in a desktop browser (no server, dependencies or network calls).
-2. Change Warehouse, Occupancy or Candidate Policy; press the compare button.
-3. View the illustrative comparison, select a run and open Replay.
-4. Step or play the sample event timeline, and select a stack/robot.
-5. Change a setting after comparison and verify that previous results indicate their stale configuration.
+In this prototype, immutable browser-local request contexts have IDs prefixed `preview-request-`, **not fabricated run IDs**. After editing target/policy, a notice distinguishes the retained request from current setup. Opening replay keeps that request's target/policy, shows no simulation time/events, and disables play/step/reset/speed until real evidence exists. The old fixed mock event sequence was removed entirely; it is not an integration fallback.
 
-The artifact contains inline HTML/CSS/JS/SVG with **no external runtime dependencies**. The JavaScript was syntax-checked locally. Browser interaction was previously exercised as a mock; this is not an automated product test suite.
+## Contract readiness versus UI review
 
-## Clean-room note
+| Fixed by M1 architecture | Still flexible in UX review |
+| --- | --- |
+| Exact fixture identity, 27 targets, policy IDs, fresh-world reset, terminal WS receipt | Layout spacing, color, typography, camera presets and cutaway styling |
+| Metric definitions, outcome types and matched-valid denominators | Chart/table presentation of actual measurements; no new analytics requirements |
+| Run/decision/phase identity, boundary states, action intervals and custody timing | Inspector emphasis and timeline visual treatment |
+| Real selectable 3D and comparison both required inside M1 | Exact endpoint names and asset organization; mock request objects are not API schemas |
 
-This PR includes only original generic UX copy, synthetic example values and a new text-based SVG concept. It does not attach former-employer source, internal audit material, private benchmarks, customer configurations, proprietary design diagrams or historical data. Visual direction is a high-level aesthetic choice; no third-party Dribbble assets are embedded.
+The accepted one-workspace design does not require separate Design / Analyze / Inspect pages, occupancy sweeps, scenario editors, multiple robots, a live dashboard or additional research. These are not prerequisites for the M1 implementation decision.
+
+## Review response / traceability
+
+| Joint review item | Revision |
+| --- | --- |
+| Scene mismatch | Replaced 10×8/14×10 multi-robot concepts with exact 3×3×4, 27-bin, R0/W0 scene; SVG/3D distinction is explicit |
+| Setup mismatch | Removed warehouse/occupancy choices and unsupported policies; added Target, seeded Random, exact two policies, primary Trial and secondary Compare All |
+| Metrics mismatch | Removed fabricated throughput/improvement values; added pending retrieval/XY/handling/blocker/outcome fields and failure semantics |
+| Comparison mismatch | 27 explicit target pairs, 54 planned request slots, original-depth grouping, valid-pair denominator, fresh initial scene per run |
+| Replay mismatch | Removed fixed fake events; immutable request context retained; pending artifact state and disabled playback; actual same-run 3D contract documented |
+
+## Reproduction and validation
+
+1. Download/open `prototypes/asrs-research-lab-v0.3.html` in a desktop browser. The page stays labeled **Concept / Not Implemented**.
+2. Use Show layers to expose lower bins and click B00, or select any bin in the target list. All 27 IDs are available; selecting a lower bin from the list reveals its layer.
+3. Choose either policy and press Run Trial. Confirm the right panel has a captured request and **no measured results**.
+4. Change target/policy; confirm the earlier request retains its identity and a differing-setup notice appears.
+5. Preview in-place replay; confirm the captured target/policy remain, the scene is initial-fixture-only, and playback is disabled.
+6. Compare All 27 Targets; inspect the 27 rows, depth groups, 54 pending requests and zero executed/valid-pair counts. Click either policy's slot; return to pairs.
+7. Reload, then press Random Target three times. Confirm B12, B26, B10 and the displayed seed/draw count. This checks the UI selection preview only.
+
+Validation for this revision: inline JavaScript syntax check; Chromium at desktop viewport; all **27** layer-cutaway bin labels checked for pointer reachability and selection; captured-request immutability across setup changes; **27 pairs / 54 request slots**; pair→inspection→return; pending replay controls; reproducible random target sequence; no external runtime dependencies or browser JavaScript errors in the exercised flows. A decorative dock line originally intercepted B07 and was corrected during this check.
+
+These are prototype interaction checks, **not** simulator tests, real 3D acceptance, policy execution, DES timing, experiment results or usability-study evidence. Screenshots inspected locally depict this concept only. No dependency installation, backend wiring, simulation execution, Implementation Issue, new PR, deployment or merge was performed.
+
+## Clean-room
+
+Only this repository's original prototype, PR #1's synthetic fixture/contracts and the explicit PR #2 review were used. No third-party assets, commercial CAD/performance constants, former-employer materials, historical audits, customer configurations or unapproved reports were imported. All visual assets remain inline original text-based SVG.
