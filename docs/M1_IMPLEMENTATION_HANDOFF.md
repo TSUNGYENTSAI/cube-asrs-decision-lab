@@ -8,7 +8,7 @@
 | --- | --- | --- | --- |
 | A | [#5](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/issues/5) / [#8](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/pull/8), `f6c57e0` | Domain/claims, salabim phases, exact policies, immutable evidence, C1–C6 tests and real B00 ledger | Reviewer verification and owner acceptance |
 | B | [#6](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/issues/6) / [#9](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/pull/9), `ad37c5a` | Real Three.js picking/robot/gripper/WS, local bridge, same-run replay, C8 and single-trial C9 browser checks | Visual/UX review and owner acceptance |
-| C | [#7](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/issues/7), branch `impl/m1-c-evaluation` | 54-run evaluation, valid-pair/depth summaries, Results → exact Replay, failure accounting, C7/integrated C9 checks | Reviewer verification and owner acceptance |
+| C | [#7](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/issues/7) / [#10](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/pull/10), `af01df4` | 54-run evaluation, valid-pair/depth summaries, Results → exact Replay, failure accounting, C7/integrated C9 checks | Reviewer verification and owner acceptance |
 
 No known failing checks remain in the final verified checkpoint. This is an implementation handoff, not M1 acceptance. Tracking [#3](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/issues/3) remains open.
 

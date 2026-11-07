@@ -4,7 +4,7 @@
 
 ## Controlled fixed-fixture result
 
-Experiment `61be1c21-cf09-4774-8655-9d3a2e8193af` · initial SHA256 `450607323590bba97eb4a3b60681bb1cc8ed4ce26a4740f61c89acd85298da89`
+Experiment `c36b9cd9-36dc-477b-92bc-e4e26c579399` · initial SHA256 `450607323590bba97eb4a3b60681bb1cc8ed4ce26a4740f61c89acd85298da89`
 
 54 attempted slots / 27 valid pairs. Every run has a distinct ID and starts from the same full fixture. Both policies have 32 completed blocker transfers; this is an invariant, not a policy advantage.
 
@@ -58,3 +58,5 @@ Overall paired Δ: {'n': 27, 'mean': 4962.962962962963, 'min': 0, 'max': 12000}
 This fixed synthetic fixture supports no general policy ranking, hardware timing, throughput or sampling-confidence claim. UI/UX and runtime owner acceptance are still pending.
 
 The C checkpoint includes a focused A input fix: empty/missing fixture or timing fields become typed invalid_input instead of a default scene or mid-run model_error, with a regression test.
+
+Preserved evaluation artifacts were regenerated from clean source commit `af01df4` (dirty=false). All 54 normalized digests and all aggregates match the earlier captured result.
