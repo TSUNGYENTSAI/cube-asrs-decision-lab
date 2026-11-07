@@ -182,7 +182,7 @@ Produce **alternatives and recommendations**, not predetermined code:
 
 ## 8. Requested deliverable and review gates
 
-Codex's **first deliverable is a docs-only Architecture Proposal** (new branch + **Draft PR**), not a simulator. Write in Traditional Chinese with necessary English engineering terminology. Include:
+Codex's **first deliverable is a docs-only Architecture Proposal added to this existing branch and Draft PR #1**, not a simulator. **Continue PR #1 rather than opening a duplicate architecture PR.** If unable to update this branch, report the blocker before creating another PR. Write in Traditional Chinese with necessary English engineering terminology. Include:
 
 1. Reconciling existing visual-first brief with this research-first proposal, including a clear decision recommendation.
 2. Architecture alternatives/trade-offs and one recommended **smallest viable design**.
@@ -195,7 +195,7 @@ Codex's **first deliverable is a docs-only Architecture Proposal** (new branch +
 6. Phased roadmap with milestones, explicit non-goals, tests, traceability and a full draft of the first implementation Issue **inside the proposal only**.
 7. Open decisions for owner/ChatGPT: scope, timing semantics, policy feasibility, replay granularity, UI/architecture handshake and technology choices.
 
-**Stop after the docs-only Draft PR.** Do not create implementation Issues, merge, install/runtime scaffold, or implement until explicit owner Go.
+**Stop after updating this existing docs-only Draft PR #1.** Do not create implementation Issues, merge, install/runtime scaffold, or implement until explicit owner Go.
 
 ## 9. Decisions and unresolved questions register
 
