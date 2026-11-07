@@ -8,12 +8,12 @@
 
 Act as a senior simulation systems engineer and technical designer. Inspect this repository and independently investigate practical architecture options. Return **one coherent architecture and staged-delivery proposal for review**, including a complete **draft for the first GitHub implementation Issue**.
 
-**Do not implement, install dependencies, create implementation Issues, open PRs, or modify repository code yet.** The workflow is:
+**Do not implement, install dependencies, or create implementation Issues.** You **may create one documentation-only design branch and a Draft PR** for the proposal. Do not modify production code or start a simulation prototype yet. The workflow is:
 
 1. Owner + ChatGPT provide intent and review criteria.
-2. Codex researches and submits a **draft**, including alternatives and decisions needed.
-3. ChatGPT reviews; owner decides Go / Revise / Hold.
-4. Only after Go: create approved Issue(s), implement via PR(s), test, review.
+2. Codex researches, writes the proposal as versioned Markdown with diagrams (Mermaid and/or original SVG mockups), and opens a **docs-only Draft PR** against `main`. Include alternatives and decisions needed. Keep the full draft for the first implementation Issue in the proposal, **not** as a created Issue.
+3. ChatGPT reads the Draft PR and leaves GitHub review comments; Codex reads them and revises the same PR; owner decides Go / Revise / Hold.
+4. Only after owner Go: finalize/merge approved design documents, create approved implementation Issue(s), implement via separate PR(s), test, review.
 
 You may recommend changing any proposed stage or technology when justified. Clearly separate **confirmed requirements**, **working hypotheses**, and **your recommendations**.
 
@@ -99,4 +99,15 @@ Please respond in **Traditional Chinese**, with concise technical English terms 
 
 **Review standard:** A convincing first visual demo, correct simulation semantics, maintainable minimum architecture, a coherent research trajectory, and strong scope control. We explicitly prefer an incremental working system to a speculative fully generic AS/RS platform.
 
-**Stop after writing the proposal. Await owner/ChatGPT review and explicit Go.**
+**Stop after opening or updating the docs-only Draft PR. Await owner/ChatGPT review and explicit Go before implementation.**
+
+## GitHub-based handoff and visual evidence
+
+- Put the complete proposal in versioned repo files, not only a long PR description or a Codex chat transcript. The PR description should act as an index with file links and the major unanswered decisions.
+- Use GitHub-native Mermaid (inside Markdown) for architecture/sequence diagrams. Optionally commit original text-based SVG conceptual UI layouts in `docs/visuals/`; label clearly **Concept / Not Implemented**. Screenshots/GIFs of actual running features are appropriate **only after implementation**. A visual mockup is not evidence of simulator correctness.
+- Avoid copying previous employer visual designs or documentation; all artifacts must be new and rights-cleared.
+- Put first implementation Issue as a complete **draft within the design document**, not a created GitHub Issue until Go.
+- In each review cycle, Codex should check the existing Draft PR discussion and inline review comments, respond to concrete points, and push an updated proposal to the same branch.
+- ChatGPT's GitHub connector can review files and PR comments; private image binaries may not be reliably directly inspectable through it. Keep key arguments and constraints in text/Mermaid/SVG, plus descriptions and reproducible methods for visuals.
+- Neither assistant automatically receives PR notifications or starts work in the background. The owner triggers Codex to prepare/respond and asks ChatGPT to review a named PR or the latest open design PR. This eliminates **copying draft content**, not the need for a short handoff prompt.
+- The owner retains Go / Hold / Merge authority. A GitHub PR review comment is advisory; if the PR author and GitHub connection use the same account, a formal self-APPROVE may not be possible.
