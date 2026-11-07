@@ -1,0 +1,9 @@
+{
+  "name": "asrs-m1-viewer",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {"dev":"vite --host 127.0.0.1", "build":"tsc --noEmit && vite build", "test":"playwright test"},
+  "dependencies": {"three":"0.180.0"},
+  "devDependencies": {"@types/three":"0.180.0", "@playwright/test":"1.56.1", "typescript":"5.9.3", "vite":"7.2.2"}
+}
