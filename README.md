@@ -1,21 +1,26 @@
 # Cube-ASRS Decision Lab
 
-A **personal, clean-room research project** exploring how operational policies and simulation assumptions affect the performance of high-density automated storage systems.
+A personal, clean-room research lab for inspecting synthetic top-access retrieval and comparing operational policies.
 
-**Current status: architecture proposal only.** No simulator, algorithm benchmark, or verified experimental result has been implemented yet.
+**Current status:** M1 scope and fixture/motion/technology defaults have owner Implementation Go. Phase 0 Engineering Handoff is in review on [Draft PR #1](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/pull/1). Design merge requires the owner's decision; no simulator or verified experiment result exists yet.
 
-## Vision
-- Build a visual, interactive lab for configuring synthetic storage scenarios and observing one or many robots moving within them.
-- Evolve the same environment toward container handling, top-access retrieval, discrete-event operations, and reproducible comparisons between alternative policies.
-- Later explore external optimizers, predictive models, and AI-driven decisions under explicit evaluation contracts.
-- Demonstrate system modeling, simulation architecture, controlled experiments, and sound engineering judgment—not a clone of any commercial warehouse product.
+## Start here
 
-## For Codex
+1. [M1 architecture](docs/TOP_ACCESS_ARCHITECTURE_PROPOSAL_V0.md) — authoritative fixture, domain/timing, policies, artifacts and C1–C9 acceptance.
+2. [Engineering Handoff](docs/M1_IMPLEMENTATION_HANDOFF.md) — A/B/C Issue drafts, responsibilities, dependencies and evidence coverage.
+3. [M1 Tracking Issue #3](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/issues/3) — delivery status and review/merge gates.
+4. [AGENTS.md](AGENTS.md) — execution and review agreement.
 
-**Start here:** [Architecture & staged-delivery proposal request](docs/CODEX_DESIGN_BRIEF.md).
+M1 uses a fixed **3×3×4 grid, 27 bins, one robot and one workstation**. Select any bin, including buried bins, choose Nearest or Emptiest, and inspect the recorded retrieval to WS in genuine 3D. Compare all 27 targets across both policies using **54 fresh independent runs / 27 pairs**. A trial ends at WS Release completion. Metrics describe single retrievals, not continuous throughput.
 
-Read the brief, inspect the repository, and **return a proposal for review**. Do **not** implement, create work Issues, or open a PR until the owner reviews the proposal and explicitly says Go.
+## Delivery sequence
 
-## Data and IP
+Codex prepares and executes; ChatGPT reviews; the owner makes final product and Merge decisions. Review all three Issue drafts together, merge PR #1 with owner authorization, create A/B/C Issues, then deliver **A Domain/DES → B 3D/Replay → C Experiment/UX Integration** in three PRs. A starts from `main` containing the approved specification. All three are needed to complete M1.
 
-Use only original implementations and synthetic scenarios, or appropriately licensed public research sources. Prior employer code, documents, configurations, diagrams, customer data, and proprietary algorithms must **not** be imported or used as implementation source, even in this private repository.
+[UX Draft PR #2](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/pull/2) already contains an M1 alignment revision (`b6d3bdb`), with [UX scope Review complete](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/pull/2#pullrequestreview-5813143623) and no blocking design changes. Owner Merge decision remains pending; preserve this reviewed baseline for B. It does not block A. Its SVG concept is not implemented 3D or simulation evidence.
+
+## Scope and provenance
+
+No surface staging, SKU/orders, WS service, return/restore, continuous workloads, multi-robot traffic, layout editor or occupancy sweep in M1. Later milestones require separate scope decisions.
+
+Use original implementations and synthetic scenarios, or appropriately licensed public sources. Never import former-employer code, documents, configurations, diagrams, customer data or proprietary algorithms, including into this private repository.
