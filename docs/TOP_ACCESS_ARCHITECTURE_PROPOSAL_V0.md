@@ -1,5 +1,19 @@
 # M1 Architecture Revision — Single-target Top-access Retrieval Experiment
 
+## Owner Decision — M1 Implementation Go (2026-11-07)
+
+**Decision status: APPROVED for M1 implementation scope and the three concrete defaults below.** Owner explicitly stated: 「同意三組預設及 M1 Implementation Go」. This section is the latest owner decision and **supersedes earlier “pending adoption / pending implementation Go” language elsewhere in this proposal**. It is **not** authorization to auto-merge Draft PR #1/#2, not acceptance of runtime results, and not approval for M2/M3 or scope expansion.
+
+1. **Exact fixture:** `m1-grid27-v1`, 3×3×4, 27 stable B00–B26 bins and the exact nine stack memberships in §2; single robot R0=(1,0), single workstation W0=(1,-1) via exclusive dock edge.
+2. **Operations and timing:** `m1-motion-v1`, four-neighbor X-then-Y, synthetic timing constants, vertical/Grip/Release phase semantics, **Grip completion transfers bin custody** and **WS Release completion ends the trial**, plus §5 exact Nearest/Emptiest sorting and per-step validation.
+3. **Implementation stack:** Python + salabim (explicit yield), TypeScript + Three.js + Vite, thin localhost FastAPI bridge, and immutable completed/terminal run artifacts for replay.
+
+**Execution authorization:** The single M1 implementation Issue may now be created, and Codex may implement the approved M1 only via a **separate implementation PR**, respecting `AGENTS.md`. Maintain design review/merge as a separate owner gate: **both design Draft PRs remain unmerged until explicit merge authorization**. Do not infer merge approval from implementation Go. Before proposing merge of implementation code, provide actual C1–C9 test results, B00 analytical-oracle reconciliation and real 3D replay evidence.
+
+**UX alignment:** [Draft PR #2](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/pull/2) is a visual/interaction reference, not an M1 backend contract. Replace its outdated multi-robot/large-grid/throughput mock semantics with the approved fixed 3×3×4 single-target workflow before treating it as a production UI spec.
+
+---
+
 **日期：**2026-11-07（Asia/Taipei）
 
 **狀態：**Architecture revision for review；owner 已確認 M1 範圍，本文的具體 model / timing / technology 建議尚待採納。**沒有 implementation Go、Issue creation 或 merge 授權。**
