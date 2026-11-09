@@ -20,7 +20,7 @@ Codex 執行與提供證據；ChatGPT Review；owner 做最終產品、驗收與
 
 ### 1.1 文件與 UX precedence
 
-- 本文 §§2–9 定義技術語意與 C1–C9；[Engineering Handoff](M1_IMPLEMENTATION_HANDOFF.md) 定義交付分工與 Issue 草稿，不能另改 domain 規格。
+- 本文 §§2–9 定義技術語意與 C1–C9；[Engineering Handoff](M1_IMPLEMENTATION_HANDOFF.md) 定義交付分工並連結 GitHub Issues，不能另改 domain 規格。
 - [PR #2](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/pull/2) 的 M1 UX revision 已在 `b6d3bdb` 完成一版，已完成 [UI/UX scope Review](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/pull/2#pullrequestreview-5813143623)，無阻擋設計修改；已 Merge。維持單一工作區；SVG mock 是 **Concept / Not Implemented**。此狀態不阻擋 A；B 使用此已對齊並 Review 的 UX baseline；實質 UX 修改仍需 Review。Merge 權仍在 owner。
 - 本文所有手算為 acceptance oracle；實作 evidence 另列於 handoff，不把手算當實測。自動驗證與設計核准均不等同 owner 驗收。
 
@@ -361,13 +361,13 @@ Implementation PR 應附實際執行命令、pinned versions/commit、測試結�
 
 後續僅保留方向：M2 研究 WS service / return / 連續 requests；M3 研究多 robot / resource claims 與最低碰撞安全。Grid/WS scaling、traffic、其他 policies 依證據另行決策。這些不屬於 A/B/C。
 
-## 11. Implementation Issue 草稿入口
+## 11. Implementation Issues
 
 下列交付契約對應已建立的 Issues A #5、B #6、C #7：
 
-- [A — Domain / DES](issues/M1_A_DOMAIN_DES.md)
-- [B — 3D / Replay](issues/M1_B_3D_REPLAY.md)
-- [C — Experiment / UX Integration](issues/M1_C_EXPERIMENT_UX.md)
+- [A — Domain / DES](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/issues/5)
+- [B — 3D / Replay](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/issues/6)
+- [C — Experiment / UX Integration](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/issues/7)
 
 Issues 已建立並連結至 Tracking #3。以獨立 Draft PR 提供各自 evidence；實作可依 owner 授權 stacked 推進，正式 Merge 逐張由 owner 決定。
 

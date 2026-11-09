@@ -2,7 +2,7 @@
 
 ## Start here
 
-Read [M1 architecture](docs/TOP_ACCESS_ARCHITECTURE_PROPOSAL_V0.md) and [Engineering Handoff](docs/M1_IMPLEMENTATION_HANDOFF.md). The architecture is the current technical specification; handoff/Issue drafts allocate work without redefining it.
+Read [M1 architecture](docs/TOP_ACCESS_ARCHITECTURE_PROPOSAL_V0.md) and [Engineering Handoff](docs/M1_IMPLEMENTATION_HANDOFF.md). The architecture is the current technical specification; handoff/GitHub Issues allocate work without redefining it.
 
 ## Current authorization and responsibilities
 
@@ -22,7 +22,7 @@ M1 requires C1–C9 across A/B/C. Preserve approved fixture/model/policy IDs, fr
 
 ## Research documentation baseline
 
-Maintain only current specifications, delivery contracts and necessary architectural decisions with their rationale. Update the current text when decisions change; remove superseded briefs, discussion summaries and obsolete instructions instead of keeping historical sections or banners. Git commits retain history. Add an ADR only when an enduring decision and its tradeoff need a separate record; do not create an ADR for every discussion or routine implementation choice.
+Maintain only current specifications, delivery contracts and necessary architectural decisions with their rationale. Update the current text when decisions change; remove superseded briefs, discussion summaries and obsolete instructions instead of keeping historical sections or banners. Git commits retain history. Temporary Issue drafts belong on GitHub Issues; do not retain duplicate drafts under `docs/issues`. Link to the GitHub Issue from current specifications and handoffs; Git history preserves deleted local drafts. Add an ADR only when an enduring decision and its tradeoff need a separate record; do not create an ADR for every discussion or routine implementation choice.
 
 ## Intellectual-property boundary
 
