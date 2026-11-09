@@ -79,7 +79,7 @@ class World:
 
     def reserve(self, operation, source, destination):
         # Capacity validation is independent of robot exclusivity (C6 last-slot case).
-        if operation in self.claims or source == destination or source not in self.stacks:
+        if operation in self.claims or source == destination or source not in (*self.stacks, 'W0'):
             raise Rejected('invalid_claim')
         if destination == 'W0':
             free = 1 - int(self.ws is not None) - sum(c['destination']=='W0' for c in self.claims.values())
@@ -89,6 +89,8 @@ class World:
             raise Rejected('unknown_destination')
         if free <= 0:
             raise Rejected('destination_full')
+        if source == 'W0' and self.ws is None:
+            raise Rejected('ws_empty')
         if source in self.locks:
             raise Rejected('source_locked')
         self.claims[operation] = {'source': source, 'destination': destination}
@@ -130,16 +132,23 @@ class World:
         if interval['from'] != {'xy': self.robot['xy'], 'grip_z': self.robot['grip_z']}:
             raise Rejected('pose_discontinuity')
         if phase == 'Grip':
-            claim = self.claims.get(interval['operation'])
-            if not claim or self.robot['cargo'] is not None or not self.stacks[interval['source']] or self.stacks[interval['source']][-1] != interval['bin']:
-                raise Rejected('non_top_or_no_claim')
-            if self.robot['xy'] != self.config['stacks'][interval['source']]['xy'] or self.robot['grip_z'] != len(self.stacks[interval['source']]):
-                raise Rejected('grip_pose')
+            self.validate_grip(interval)
         if phase == 'Release':
             self.validate_release(interval)
         self.active = deepcopy(interval)
         self.revision += 1
         self.check()
+
+    def validate_grip(self, interval):
+        source, op = interval['source'], interval['operation']
+        claim = self.claims.get(op)
+        top = self.ws if source == 'W0' else (self.stacks[source][-1] if self.stacks[source] else None)
+        if not claim or claim['source'] != source or self.locks.get(source) != op or self.robot['cargo'] is not None or top != interval['bin']:
+            raise Rejected('non_top_or_no_claim')
+        xy = self.config['ws'] if source == 'W0' else self.config['stacks'][source]['xy']
+        z = 1 if source == 'W0' else len(self.stacks[source])
+        if self.robot['xy'] != xy or self.robot['grip_z'] != z:
+            raise Rejected('grip_pose')
 
     def validate_release(self, interval):
         op, dest = interval['operation'], interval['destination']
@@ -161,16 +170,18 @@ class World:
         i = self.active
         phase, op, source, dest = i['phase'], i['operation'], i['source'], i['destination']
         # Validate all effects before committing any of them.
-        if phase == 'Grip' and (self.robot['cargo'] is not None or not self.stacks[source] or self.stacks[source][-1] != i['bin'] or op not in self.claims):
-            raise Rejected('non_top_or_no_claim')
+        if phase == 'Grip':
+            self.validate_grip(i)
         if phase == 'Release':
             self.validate_release(i)
         if phase == 'Grip':
-            self.robot['cargo'] = self.stacks[source].pop()
+            if source == 'W0':
+                self.robot['cargo'], self.ws = self.ws, None
+            else:
+                self.robot['cargo'] = self.stacks[source].pop()
         if phase == 'Release':
             if dest == 'W0':
                 self.ws = self.robot['cargo']
-                self.terminal = 'completed'
                 del self.locks[source]
             else:
                 self.stacks[dest].append(self.robot['cargo'])

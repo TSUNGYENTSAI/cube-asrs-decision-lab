@@ -6,12 +6,8 @@ import subprocess
 import time
 import uuid
 import salabim as sim
-from .domain import World, Rejected, POLICIES, SCHEMA, fixture, digest, ordered_candidates, path
-
-
-class StopRun(Exception):
-    def __init__(self, outcome, reason):
-        self.outcome, self.reason = outcome, reason
+from .domain import World, Rejected, POLICIES, SCHEMA, fixture, digest
+from .runtime import Executor, StopRun
 
 
 def resolve_random(seed, draw_index=0):
@@ -76,98 +72,19 @@ def run_trial(target='B00', policy=POLICIES[0], *, config=None, horizon=600000,
         record('initial')
         env = sim.Environment(trace=False, yieldless=False, time_unit='milliseconds', random_seed=0)
 
-        class Trial(sim.Component):
-            def phase(self, phase, purpose, bin_id, op, dest, to_xy=None, to_z=None):
-                if time.monotonic() - started >= wall_budget:
-                    raise StopRun('timed_out', 'wall_budget')
-                if now() >= horizon:
-                    raise StopRun('censored', 'horizon')
-                begin = {'xy': list(world.robot['xy']), 'grip_z': world.robot['grip_z']}
-                end = {'xy': list(to_xy if to_xy is not None else begin['xy']), 'grip_z': to_z if to_z is not None else begin['grip_z']}
-                loaded = world.robot['cargo'] is not None
-                timing = config['timing']
-                if phase == 'MoveXY':
-                    duration = timing['loaded_xy' if loaded else 'empty_xy']
-                elif phase in ('Grip', 'Release'):
-                    duration = timing[phase.lower()]
-                else:
-                    duration = abs(end['grip_z']-begin['grip_z']) * timing['loaded_vertical' if loaded else 'empty_vertical']
-                if duration <= 0:
-                    raise Rejected('nonpositive_phase')
-                interval = {'id': f'p{len(intervals)}', 'operation': op, 'phase': phase, 'purpose': purpose,
-                            'bin': bin_id, 'source': source, 'destination': dest, 'loaded': loaded,
-                            'attached_bin': world.robot['cargo'], 'start': now(), 'due': now()+duration,
-                            'from': begin, 'to': end, 'actual_end': None, 'end_seq': None,
-                            'bin_from': [*begin['xy'], begin['grip_z']-0.5] if loaded else None,
-                            'bin_to': [*end['xy'], end['grip_z']-0.5] if loaded else None,
-                            'start_seq': len(records)}
-                pre = world.revision
-                world.start(interval)
-                intervals.append(interval)
-                record('phase_start', pre, phase_id=interval['id'], operation=op)
-                remaining = horizon-now()
-                if duration > remaining:
-                    yield self.hold(remaining)
-                    raise StopRun('censored', 'horizon_mid_phase')
-                yield self.hold(duration)
-                pre = world.revision
-                world.complete(interval['id'])
-                interval['actual_end'] = now()
-                interval['end_seq'] = len(records)
-                record('phase_complete', pre, phase_id=interval['id'], operation=op)
-                if time.monotonic() - started >= wall_budget and world.terminal != 'completed':
-                    raise StopRun('timed_out', 'wall_budget')
+        def action(executor):
+            nonlocal outcome, reason
+            try:
+                yield from executor.retrieve(target, source, policy, proposal)
+                outcome, reason = 'completed', 'ws_release_complete'
+            except StopRun as stop:
+                outcome, reason = stop.outcome, stop.reason
+            except Exception as error:
+                outcome, reason = 'model_error', f'{type(error).__name__}: {error}'
 
-            def move(self, xy, purpose, bin_id, op, dest):
-                for node in path(world.robot['xy'], xy):
-                    yield from self.phase('MoveXY', purpose, bin_id, op, dest, to_xy=node)
-
-            def process(self):
-                nonlocal outcome, reason
-                try:
-                    count = 0
-                    while world.terminal is None:
-                        bin_id = world.stacks[source][-1]
-                        purpose = 'target' if bin_id == target else 'blocker'
-                        op = f'o{count}'
-                        dest = 'W0' if purpose == 'target' else None
-                        yield from self.move(config['stacks'][source]['xy'], purpose, bin_id, op, dest)
-                        if purpose == 'blocker':
-                            candidates, excluded = world.candidates(source)
-                            ordered = ordered_candidates(candidates, policy)
-                            if not ordered:
-                                record('decision', decision_id=f'd{count}', source=source, bin=bin_id, candidates=[], excluded=excluded, proposal=None, validation={'accepted': False, 'reason': 'no_legal_destination'})
-                                raise StopRun('infeasible', 'no_legal_destination')
-                            dest, rev = (proposal(world, ordered) if proposal else (ordered[0]['stack'], world.revision))
-                            try:
-                                world.validate_proposal(source, dest, rev)
-                            except Rejected as error:
-                                record('rejection', decision_id=f'd{count}', source=source, bin=bin_id, candidates=ordered, excluded=excluded, observation_revision=rev, proposal=dest, validation={'accepted': False, 'reason': str(error)})
-                                raise StopRun('policy_error', str(error))
-                            record('decision', decision_id=f'd{count}', source=source, bin=bin_id, candidates=ordered, excluded=excluded, observation_revision=rev, proposal=dest, validation={'accepted': True, 'reason': 'legal_candidate'}, explanation='ascending_policy_key')
-                        pre = world.revision
-                        world.reserve(op, source, dest)
-                        record('claim', pre, operation=op, destination=dest)
-                        h = len(world.stacks[source])
-                        yield from self.phase('LowerEmptyGripper', purpose, bin_id, op, dest, to_z=h)
-                        yield from self.phase('Grip', purpose, bin_id, op, dest)
-                        yield from self.phase('RaiseLoaded', purpose, bin_id, op, dest, to_z=5)
-                        dest_xy = config['ws'] if dest == 'W0' else config['stacks'][dest]['xy']
-                        yield from self.move(dest_xy, purpose, bin_id, op, dest)
-                        z = 1 if dest == 'W0' else len(world.stacks[dest])+1
-                        yield from self.phase('LowerLoaded', purpose, bin_id, op, dest, to_z=z)
-                        yield from self.phase('Release', purpose, bin_id, op, dest)
-                        if purpose == 'target':
-                            outcome, reason = 'completed', 'ws_release_complete'
-                            break
-                        yield from self.phase('RetractEmptyGripper', purpose, bin_id, op, dest, to_z=5)
-                        count += 1
-                except StopRun as stop:
-                    outcome, reason = stop.outcome, stop.reason
-                except Exception as error:
-                    outcome, reason = 'model_error', f'{type(error).__name__}: {error}'
-
-        Trial(env=env)
+        Executor(env=env, world=world, record=record, sequence=lambda: len(records),
+                 started=started, horizon=horizon, wall_budget=wall_budget,
+                 intervals=intervals, stop_at_ws=True, action=action)
         env.run()
     except Rejected as error:
         outcome, reason = 'invalid_input', str(error)
