@@ -56,7 +56,7 @@ def test_s2_api_compact_replay_and_busy(tmp_path, monkeypatch):
     assert check['trace']['manifest']['schema'] == 'asrs-s2-trace-v1'
     assert client.get('/api/s2/runs/'+result['run_id']).json() == result
     assert client.post('/api/s2/trajectories',json={'tasks':0}).status_code == 422
-    comparison = client.post('/api/s2/comparisons', json={'seed':7,'tasks':3})
+    comparison = client.post('/api/s2/comparisons', json={'seeds':[7],'tasks':3})
     assert comparison.status_code == 200
     pair = comparison.json()['pairs'][0]
     assert pair['seed'] == 7 and pair['eligible']
@@ -65,6 +65,11 @@ def test_s2_api_compact_replay_and_busy(tmp_path, monkeypatch):
     assert results[0]['specification']['workload'] == results[1]['specification']['workload']
     assert all(len(run['tasks']) == 3 for run in results)
     assert client.post('/api/s2/comparisons',json={'tasks':101}).status_code == 422
+    multi = client.post('/api/s2/comparisons',json={'seeds':[3,4],'tasks':2})
+    assert multi.status_code == 200 and multi.json()['seeds'] == [3,4]
+    assert multi.json()['summary']['valid_pairs'] == 2
+    for invalid in ([], [1,1], list(range(11))):
+        assert client.post('/api/s2/comparisons',json={'seeds':invalid,'tasks':2}).status_code == 422
     assert client.get('/api/s2/runs/nope').status_code == 404
     execution_lock.acquire()
     try:

@@ -1,16 +1,37 @@
-# ASRS Research Lab：一次實驗，直接比較兩種策略
+# Experiment Workbench MVP
 
-以原有藍色三欄版面提供單一入口。設定共同的任務數（1–100）與 workload seed，一次執行 Nearest 與 Emptiest。兩邊使用相同初始配置、請求順序與停止條件；每個任務包含取箱、交付、歸還與最後收回，庫存持續演化。
+目前交付是 Workbench 的比較介面與兩種實驗模式，不是完整 Phase A 或長期產品邊界。保留藍色三欄版面、比較優先、固定可見的執行按鈕與按需 3D。未來的 Scenario、Factor、Treatment 與分析能力應在這個工作區延伸，不能把目前固定的兩種策略與 1–100 Tasks 寫成永久限制。
 
-- **左欄**：共同條件、固定兩種策略、可折疊的配置說明與保存結果入口。執行按鈕固定可見，不再要求分別建立或執行兩種策略。
-- **中欄**：總時間、平均任務成本、blocker 搬移與完成數並排比較；兩條策略累積時間曲線與每個任務的成本差。逐任務表每列包含同一請求的兩種策略成本與差值，預設按差距排序，可切回時間順序或篩選。
-- **右欄**：預設選中差距最大的任務。比較兩邊實際開始深度、所在 stack、搬移次數、取箱、歸還及移動成本。說明讀到的差異，不把觀察到的階段差異宣稱為因果證明。
-- **3D 彈窗**：明確開啟才載入 WebGL。從選定任務的起點播放，到該任務終點停止；同一任務可切換兩種策略。時間軸以本次任務為範圍，不展示整串事件編號。關閉後保留比較結果及選取位置。
+## 目前模式與比較單位
 
-桌面使用視窗高度配置，不整頁上下捲動。長表格與補充明細在各自區域內捲動。小尺寸使用設定／明細按鈕開啟側欄。
+| 模式 | 輸入與執行 | 結果語意 |
+| --- | --- | --- |
+| Independent Retrieval | 指定 Bin 或全部 27 Targets；每個 Target / Policy 都重新初始化 World | 工作站 Release 即完成，不歸還、不計最後 Retract。每個 Target 配對成本；27 個固定目標是描述性比較，不是隨機場域的獨立重複。 |
+| Persistent Tasks | 1–100 個請求、起始 Seed、1–10 個 Seeds；兩種策略共用各 Seed 的有序 workload | 取箱、交付、歸還來源、最後收回；庫存和 Robot 狀態持續演化。主要比較單位為 Seed / Trajectory；Task 差值只供診斷。 |
 
-直接沿用既有 S2 配對 evaluator、runner、原生 study index 與 compact results。`POST /api/s2/comparisons` 只把一個 seed 與任務數交給既有 evaluator；不新增模擬器、排程系統或保存框架。原生結果 URL 可重開；歷史多 seed 研究每次顯示一組 seed 的比較。
+## 共用操作與不同分析
 
-缺失成本不當成零；未完整配對不能判定整體成本優劣。任務是逐項閱讀與診斷的單位，同一 trajectory 內的任務有關聯，不能當作獨立統計樣本。單一 workload 的結果不宣稱一般性的策略優劣。3D 重播仍使用既有後端結果核對；無法核對時保留可讀指標並顯示原因。
+- 左欄選 Experiment Mode，只顯示適用控制項。兩種策略一次執行；透過原有 M1 trials / evaluation 或 S2 paired evaluator，沒有新模擬器或巨大通用 Runner。
+- Independent 結果並排顯示取箱成本，各 Target 圖表不畫成連續累積曲線；右側不出現 Return 成本。
+- Persistent 多 Seed 執行後預設進入 **Study Overview → Selected Trajectory → Task Inspector**。總覽顯示每 Seed 的配對總時間、有效分母、平均差及跨 Seed SD；單一有效 Seed 不估計變異。這些是描述統計，不是一般化的策略優劣或因果證明。
+- Trajectory 分析顯示兩條累積成本曲線與逐 Task 差值。預設從第一個 Task 依序閱讀，可明確選擇按差距排序；不把最大差距個案當主要研究結論。右側列出實際開始 stack、depth、blocker 與階段／動作成本，提醒兩邊庫存與 Robot 起始狀態可能已不同。
+- 3D 明確開啟才載入。M1 讀原生 Artifact；S2 讀後端核對的暫時 Trace。播放限制在選取結果的實際邊界；完成與中斷停止分開顯示。切換策略維持同一個案。場景配置變更時重新建立 Viewer，釋放舊場景和 observer。
+- 桌面不整頁捲動；長表與補充明細各自捲動。狹窄畫面用設定／明細按鈕開啟側欄。
 
-M1 核心、API、CLI 與原生資料格式保持原有語意；主介面不再以 M1/S2 或四種模式要求使用者先理解里程碑。S2.5 新因素與完整 DOE 仍不在本次範圍。不新增通用 Library、版本管理、測試平台、隔離或恢復設計。
+## 輕量 Experiment Definition
+
+本機可保存未執行草稿：Mode、Scenario、Target 範圍、Tasks、Seeds 和本次 Treatments。載入保存設定會複製到可修改草稿，不改寫原設定或舊結果；每次執行對輸入取獨立快照，完成後保存快照與原生結果 URL。實際 World、workload、停止條件、實作版本與指標仍以後端原生 Artifact / Specification 為準。
+
+這是 localStorage 的最小設計保存，不是完整研究 Definition / Revision 管理；尚未有研究問題、任意 Factor Levels、指標選擇或完整版本關係。未來可逐步擴充，這次不建立資料庫、通用 plugin、job queue 或新的結果 schema。
+
+原生 M1 與 S2 結果保留各自 schema；前端只使用薄的顯示轉接。缺失成本不當成 0，非法或不完整配對不產生總體排名。目前結果使用 `?retrieval=` / `?targets=` 重開獨立取箱，`?comparison=` 重開持續任務 Study。不保留舊網址、頁面導向、歷史單策略連結或資料格式遷移。
+
+## 遠端使用
+
+Vite 監聽 `0.0.0.0` 並代理本機 API，供可信 VPN／受防火牆限制的個人網路使用。目前沒有登入保護，不應直接公開至 Internet。後端仍監聽 loopback。啟動與檢查見 [README](../README.md)。
+
+## 目前實際畫面
+
+以下為 1366×768 的實際瀏覽器截圖，使用原生 Runner 結果；不是概念 mock。
+
+[Independent Retrieval](images/workbench-independent.png) · [Study Overview](images/workbench-study.png) · [Selected Trajectory](images/workbench-trajectory.png)

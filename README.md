@@ -4,7 +4,12 @@ A personal lab for comparing synthetic top-access retrieval policies. Python/sal
 
 ## Unified experiment workspace
 
-One comparison runs **Nearest and Emptiest against the same ordered workload**, starting from identical inventory. The original blue three-column layout now puts paired results first: overall cost, two shared charts, a per-request comparison table, and the selected task's cost breakdown. The desktop workspace fits the viewport; 3D loads only when explicitly opened. [Interface scope](docs/COMPARISON_WORKSPACE.md).
+The current **Experiment Workbench MVP** has two modes in the same blue three-column interface:
+
+- **Independent Retrieval:** choose a Bin or all 27 Targets. Each policy starts from a fresh World and finishes at workstation Release; no return or final retract.
+- **Persistent Tasks:** choose 1–100 requests and 1–10 consecutive Seeds. Each policy follows the same ordered workload per Seed, including return and final retract; inventory evolves between tasks.
+
+Both modes compare Nearest and Emptiest together, with results first and 3D loaded only on demand. These controls are the current MVP, not the long-term Workbench boundary or a claim of completed Phase A. [Current behavior and limits](docs/COMPARISON_WORKSPACE.md).
 
 ## Start the workspace
 
@@ -26,29 +31,20 @@ npm ci --prefix web
 npm run dev --prefix web
 ```
 
-For remote access, open `http://<server-ip>:5173` from your browser. Vite listens on all network interfaces and proxies `/api` to the local backend, so only port **5173** needs to be reachable. The backend stays on loopback. SSH forwarding of port 5173 also works.
+For remote access, open `http://<server-ip>:5173` from your browser. Vite listens on all network interfaces and proxies `/api` to the local backend, so only port **5173** needs to be reachable. The backend stays on loopback. Use a trusted VPN or firewall-restricted network: the proxied API has no login protection and must not be exposed directly to the public Internet. SSH forwarding of port 5173 also works.
 
 ## Run and read a comparison
 
-1. Set the shared task count (1–100) and workload seed. Click **執行兩種策略** once; both algorithms run automatically using the existing paired S2 evaluator.
-2. Read total time, mean per task, blocker relocations and completion counts side by side. The headline describes this workload only.
-3. Compare both cumulative time curves and the per-task delta chart. The table pairs both algorithms for each request; it starts with the largest cost difference. Sort chronologically or filter by task/bin.
-4. Select a row to compare actual start depth, source, blocker relocations and retrieval/return/movement costs. Open either policy's **本次 3D** only if needed. Replay covers just this task and stops at its end; switching policy keeps the same task.
-5. Reopen using the result URL or the saved comparison ID under **重開已保存的比較**. Old `/m1.html` and `/s2.html` links redirect to the single workspace. M1 remains available through the existing API/CLI; the main UI focuses on paired persistent-task comparison.
+1. Choose **Experiment Mode**. Select the M1 Target / all Targets, or configure persistent Task count, starting Seed and Seed count. Click **執行兩種策略** once.
+2. For independent retrievals, compare fixed Target costs and paired differences. For multiple Seeds, start with **Study Overview**, read valid trajectory pairs, mean difference and cross-Seed SD, then open a **Selected Trajectory**. With fewer than two valid pairs, SD is unavailable.
+3. Select a Target / Task to inspect actual depth, stack, relocations and cost breakdown. Persistent Task differences are diagnostic: the Worlds and robot positions may already differ. The whole trajectory is the main paired result. Reading starts in request order; largest-gap sorting is optional.
+4. Open **本次 3D** under either policy. Replay ends at that case's recorded boundary and labels interrupted stops explicitly. Switching policy keeps the same selected case. Unverified replay is blocked while saved costs remain readable.
+5. Under **保存 / 重開實驗設計**, save an unexecuted local draft, reload a copy for edits, or open its original execution. Each execution saves a detached configuration snapshot and a result reference; this is minimal local definition storage, not complete revision management.
+6. Current saved-result references: `?retrieval=` for independent target results, `?targets=` for all-target evaluation, and `?comparison=` for persistent-task studies. Obsolete URLs, page redirects and archived data are removed; no migration or compatibility layer is provided.
 
-Each task includes retrieval, delivery, return to its source and final retract. Inventory evolves between tasks. A 100-task sequence is one trajectory per policy, not 100 independent statistical replicates. Incomplete results show completion counts and cannot produce an overall winner. Historical multi-seed S2 studies can be reopened one seed at a time.
+A 100-task sequence is one trajectory per policy, not 100 independent statistical replicates. Incomplete results retain failure reasons and cannot produce an overall winner. M1 and S2 keep separate native formats and lifecycle semantics; Tasks=1 is not M1.
 
-## Saved S2 results and existing CLI
-
-Restore the included compact research records before starting the bridge to inspect the preserved study:
-
-```bash
-mkdir -p artifacts/s2-runs artifacts/s2-studies
-cp evidence/s2-review-fix/s2-runs/*.json artifacts/s2-runs/
-cp evidence/s2-review-fix/s2-studies/*.json artifacts/s2-studies/
-```
-
-[Open preserved study](http://localhost:5173/s2.html?study=03e1e9e7-ab82-48bc-b3c8-84c94fc9b044). Results remain readable under changed code; verified historical replay requires the recorded source/dependency identity. Details and actual commands: [S2 delivery report](evidence/S2_RESULTS.md).
+## Existing CLI
 
 ```bash
 uv run asrs --s2 --seed 0 --tasks 100 --policy nearest_stack_v1
@@ -61,11 +57,11 @@ uv run asrs --replay-s2 RUN_ID
 ```bash
 uv run pytest tests/test_api.py tests/test_s2_study.py -q
 npm run build --prefix web
-# One browser workflow: paired results, selected-task replay, saved results and viewport fit.
+# Focused browser checks: both modes, saved designs, partial results, replay and viewport fit.
 npm test --prefix web
 ```
 
-Install Chromium once with `cd web && npx playwright install chromium` if needed. The browser check starts its own local backend and frontend and writes output under ignored `web/test-results/`.
+Install Chromium once with `cd web && npx playwright install chromium` if needed. The browser checks start their own local backend and frontend and write output under ignored `web/test-results/`.
 
 Headless commands (repository root):
 
@@ -76,8 +72,7 @@ uv run asrs --evaluate
 uv run asrs --evaluate --reverse
 ```
 
-- [M1 runtime handoff](docs/M1_IMPLEMENTATION_HANDOFF.md): headless usage, runtime boundaries and recorded reports.
-- [A evidence](evidence/A_RESULTS.md), [B evidence](evidence/B_RESULTS.md), [C evidence](evidence/C_RESULTS.md): actual traces, tests, screenshots and comparison results.
+- [M1 runtime handoff](docs/M1_IMPLEMENTATION_HANDOFF.md): headless usage, runtime boundaries and current checks.
 - [Technical specification](docs/TOP_ACCESS_ARCHITECTURE_PROPOSAL_V0.md) and [artifact contract](docs/RUN_ARTIFACT_V1.md).
 - [Dependency notices](docs/DEPENDENCIES.md); exact dependency resolutions in both lockfiles.
 

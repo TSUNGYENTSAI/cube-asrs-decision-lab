@@ -1,6 +1,6 @@
 # M1 Architecture — Single-target Top-access Retrieval Experiment
 
-本文定義已實作的 M1 獨立取箱語意。現行介面規格集中於 [Comparison workspace](COMPARISON_WORKSPACE.md)；[runtime handoff](M1_IMPLEMENTATION_HANDOFF.md) 說明 M1 API／CLI 與既有 evidence。
+本文定義已實作的 M1 獨立取箱語意。現行介面規格集中於 [Comparison workspace](COMPARISON_WORKSPACE.md)；[runtime handoff](M1_IMPLEMENTATION_HANDOFF.md) 說明 M1 API／CLI 與目前檢查。
 
 ## 1. 現行技術範圍
 
@@ -8,7 +8,7 @@
 2. **Motion `m1-motion-v1` 與 policies：**§§4–5 的 X-then-Y、synthetic timing、Grip completion custody、WS Release terminal、Nearest / Emptiest exact keys 與逐次驗證。
 3. **Implementation stack：**Python + salabim explicit yield、TypeScript + Three.js + Vite、薄 FastAPI、immutable completed/terminal artifacts。
 
-M1 每個 target／policy 使用全新 world，於 target 交付工作站時結束。S2 的連續取箱／歸還另依 [S2 contract](S2_ARCHITECTURE_CONTRACT.md)。目前 browser 對同一 workload 執行雙策略，M1 保留 headless／API 能力。
+M1 每個 target／policy 使用全新 world，於 target 交付工作站時結束。S2 的連續取箱／歸還另依 [S2 contract](S2_ARCHITECTURE_CONTRACT.md)。目前 browser 在同一工作區提供 Independent Retrieval 與 Persistent Tasks；M1 保留指定 Bin、27-target 比較及 headless／API 能力。
 
 本文手算是固定模型的 oracle，不能當成既有實測 KPI。文件、設計與自動檢查不代表 owner acceptance；Merge 由 owner 決定。
 
@@ -92,7 +92,7 @@ stack / robot / WS membership 是 custody 的 authority；bin-location lookup �
 - TypeScript + Three.js + Vite 提供真實 3D、camera controls 與 mesh picking；少量 HTML controls，不預建大型 state framework。
 - 薄 localhost FastAPI 只驗證 request、呼叫同一 headless runner、讀 artifacts；不新增另一套 simulation 或 metrics 計算。
 - 使用 completed / terminal artifacts；不做 WebSocket、job queue、live simulation control、database 或通用 engine/plugin registry。
-- 依賴版本、相容性與 license notices 由各 implementation PR 鎖定並提供驗證。此處記錄已採納選型，未宣稱整合成功。公開背景來源見 §13。
+- 依賴版本、相容性與 license notices 由各 implementation PR 鎖定並提供驗證。此處記錄已採納選型，未宣稱整合成功。公開背景來源見 §11。
 
 ## 4. Operation / Timing Model
 
@@ -235,7 +235,7 @@ Random Target 可用固定 Python RNG implementation/version + seed + draw index
 
 ### 7.1 最小可落地 artifact
 
-推薦一個 run 資料夾：`manifest.json`、`records.jsonl`、`summary.json`。這是建議序列化格式，A 實作時 version/pin；不是已存在檔案。必需 evidence 語意如下，B/C 共用 A 的版本。snapshot 直接嵌在小型 boundary records，避免先建 checkpoint index / database。experiment 另有 target list、pair mapping 與 summary，可直接指到 run artifacts。
+每個 M1 run 保存一份 `asrs-run-v1` JSON，包含 manifest、records、intervals、summary 與 digests；實際格式見 [Artifact contract](RUN_ARTIFACT_V1.md)。Snapshot 嵌在 boundary records，不建立 checkpoint database。Evaluation index 包含 target list、pair mapping 與 summary，引用這些原生 run artifacts。
 
 | 契約 | 必需資訊 |
 | --- | --- |
@@ -270,7 +270,7 @@ normalized evidence digest 忽略 run ID / wall timestamps 等 execution metadat
 
 ## 8. Browser and transport boundaries
 
-The current interaction design is defined in [Comparison workspace](COMPARISON_WORKSPACE.md). The browser uses one shared workload and both policies, paired results first, with selected-task 3D on demand. M1 remains available through its API and CLI.
+The current interaction design is defined in [Comparison workspace](COMPARISON_WORKSPACE.md). The browser uses one shared workload and both policies, paired results first, with selected-task 3D on demand. Independent Retrieval in the same workspace invokes native M1 trials / evaluation; M1 also remains available through its API and CLI.
 
 The server validates input and invokes the existing runner. The browser never supplies simulated state as truth. M1 evaluation still uses fresh independent trials; S2 comparison uses persistent trajectories under its separate contract. Synchronous execution and the existing execution lock are sufficient; do not add a queue or fabricated progress.
 
@@ -316,7 +316,7 @@ Follow the [current comparison flow](COMPARISON_WORKSPACE.md): execute both poli
 - M1 trials end at workstation receipt and reset the world between independent trials. M1 evaluation retains 27 target pairs / 54 runs and original-depth summaries.
 - S2 retrieval/return and persistent trajectories use the [S2 contract](S2_ARCHITECTURE_CONTRACT.md), with separate compact results and comparison units.
 - Python/salabim remains the execution engine; FastAPI is a thin bridge. The TypeScript/Three.js viewer reads recorded results and never simulates policy decisions.
-- The [current workspace](COMPARISON_WORKSPACE.md) replaces the original single-target and Compare All browser controls. Startup and current checks are in [README](../README.md); M1 runtime usage and recorded delivery reports are in [runtime handoff](M1_IMPLEMENTATION_HANDOFF.md).
+- The [current workspace](COMPARISON_WORKSPACE.md) integrates single-target and all-target Independent Retrieval with Persistent Tasks in one interface. Startup and current checks are in [README](../README.md); M1 runtime usage and current checks are in [runtime handoff](M1_IMPLEMENTATION_HANDOFF.md).
 
 ## 11. Clean-room、驗證狀態與 review 方法
 
@@ -333,4 +333,4 @@ Follow the [current comparison flow](COMPARISON_WORKSPACE.md): execute both poli
 
 ### 11.2 驗證狀態
 
-A/B/C 已提供實際自動驗證、完整 artifacts 與 3D 截圖，索引見 [Engineering Handoff](M1_IMPLEMENTATION_HANDOFF.md)。文件檢查、概念圖與 Codex self-checks 不替代獨立 Review 或 owner runtime acceptance。
+目前操作與驗證方式見 [Runtime Handoff](M1_IMPLEMENTATION_HANDOFF.md) 與 [README](../README.md)。文件檢查、概念圖與 Codex self-checks 不替代獨立 Review 或 owner runtime acceptance。

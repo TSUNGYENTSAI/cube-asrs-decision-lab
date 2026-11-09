@@ -150,16 +150,19 @@ def s2_study_result(experiment_id: str):
 
 class S2ComparisonRequest(BaseModel):
     model_config = ConfigDict(extra='forbid')
-    seed: int = 0
+    seeds: list[int] = Field(default_factory=lambda: [0], min_length=1, max_length=10)
     tasks: int = Field(default=100, ge=1, le=100)
 
 
 @app.post('/api/s2/comparisons')
 def s2_comparison(request: S2ComparisonRequest):
-    """One workload, both policies; use the existing paired evaluator."""
+    """Paired trajectories per seed; use the existing evaluator."""
     from .s2_study import evaluate_s2
+    seeds = request.seeds
+    if len(set(seeds)) != len(seeds):
+        raise HTTPException(422, 'seeds must be unique')
     with execution():
         try:
-            return evaluate_s2(artifact_root(), seeds=[request.seed], tasks=request.tasks)
+            return evaluate_s2(artifact_root(), seeds=seeds, tasks=request.tasks)
         except ArtifactError as error:
             raise HTTPException(500, {'outcome': 'artifact_error', 'reason': str(error)}) from error
