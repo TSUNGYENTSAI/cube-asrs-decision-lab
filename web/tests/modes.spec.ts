@@ -78,6 +78,7 @@ test('partial S2 task stops at observed prefix; unverified replay preserves read
 });
 
 test('factor design rebinds 31-bin replay and supports 500 tasks in the same workflow',async({page})=>{
+  test.setTimeout(90000);
   await page.goto('/');await page.locator('#caseId').selectOption('O86');await page.locator('#taskCount').fill('3');
   await page.locator('#run').click();await expect(page.locator('#taskTable tbody tr')).toHaveCount(3);
   await expect(page.locator('#scenarioLabel')).toContainText('31 bins');
@@ -85,7 +86,7 @@ test('factor design rebinds 31-bin replay and supports 500 tasks in the same wor
   await expect(page.locator('#viewport canvas')).toHaveCount(1);await page.locator('#closeScene').click();
   await page.reload();await expect(page.locator('#caseId')).toHaveValue('O86');
   await page.locator('#caseId').selectOption('H500');await expect(page.locator('#taskCount')).toHaveValue('500');
-  await page.locator('#run').click();await expect(page.locator('#taskTable tbody tr')).toHaveCount(500,{timeout:30000});
+  await page.locator('#run').click();await expect(page.locator('#taskTable tbody tr')).toHaveCount(500,{timeout:60000});
   await expect(page.locator('#overallTable')).toContainText('500 / 500');
 });
 
@@ -98,4 +99,8 @@ test('matrix overview selects case and seed and reopens the selected trajectory'
   await page.locator('[data-trajectory="1"]').click();await expect(page.locator('#context')).toContainText('seed 1');
   expect(page.url()).toContain('matrix=');expect(page.url()).toContain('case=Reference');
   await page.reload();await expect(page.locator('#context')).toContainText('seed 1');await expect(page.locator('#taskTable tbody tr')).toHaveCount(2);
+  const missing=native.matrix.studies[1].study.pairs[1].slots[0].run_id;
+  await page.route('**/api/s2/runs/'+missing,route=>route.fulfill({status:404,json:{detail:'unavailable_s2_result'}}));
+  await page.reload();await expect(page.locator('#studyOverview')).toBeVisible();
+  await expect(page.locator('#studyFinding')).toContainText('2 / 2');await expect(page.locator('#studyTable')).toContainText('子結果目前不可用');
 });

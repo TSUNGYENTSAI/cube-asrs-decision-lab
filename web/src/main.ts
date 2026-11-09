@@ -53,6 +53,7 @@ let busy=false;
 let viewer:Viewer|undefined, trace:Artifact|undefined, replayPolicy:Policy='nearest_stack_v1';
 let playing=false, relativeTime=0, replayDuration=0, replayTask:Task|undefined, replayToken=0;
 const traceCache=new Map<string,Artifact>();
+const unavailableRuns=new Map<string,string>();
 
 async function api(path:string,body?:unknown){
   const response=await fetch('/api'+path,body===undefined?undefined:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
@@ -102,7 +103,8 @@ $('loadDefinition').onclick=()=>{try{const saved=readDefinitions().find(d=>d.id=
 $('openDefinitionResult').onclick=()=>{try{const saved=readDefinitions().find(d=>d.id===$<HTMLSelectElement>('savedDefinitions').value);if(saved?.resultUrl&&saved.resultUrl.startsWith('/?'))location.assign(saved.resultUrl);else message('這份設計還沒有執行結果。')}catch(error){message(String(error),true)}};
 async function readRun(slot:Slot):Promise<Run|undefined>{
   if(!slot.run_id||!slot.available)return undefined;
-  const result:Run=await api('/s2/runs/'+encodeURIComponent(slot.run_id));
+  let result:Run;
+  try{result=await api('/s2/runs/'+encodeURIComponent(slot.run_id));unavailableRuns.delete(slot.run_id)}catch(error){if(String(error).includes('unavailable_s2_result')){unavailableRuns.set(slot.run_id,'子結果目前不可用；歷史 eligibility 不變');return undefined}throw error}
   const {result_digest,...payload}=result;
   if(result.run_id!==slot.run_id||result.schema!=='asrs-s2-result-v1'||await hash(payload)!==result_digest||result_digest!==slot.result_digest||result.specification.policy!==slot.policy)throw Error('保存的策略結果與比較記錄不一致。');
   return result;
@@ -117,21 +119,22 @@ async function loadComparison(value:Comparison,seed?:number){
     const {policy:ePolicy,...eControls}=next.emptiest_stack_v1.specification;
     if(await hash(nControls)!==await hash(eControls))throw Error('兩種策略的初始配置或需求序列不同，不能配對比較。');
   }
-  if(!loaded.some(Boolean))throw Error('比較已保存，但找不到可讀取的策略結果。');
+  const unavailable=chosen.slots.filter(s=>s.run_id&&unavailableRuns.has(s.run_id));
   resultMode='persistent';independentArtifacts=[];study=value;pair=chosen;runs=next;traceCache.clear();closeScene();
-  const workload=(next.nearest_stack_v1??next.emptiest_stack_v1)!.specification.workload;
+  const workload=(next.nearest_stack_v1??next.emptiest_stack_v1)?.specification.workload??[];
   taskPairs=workload.map((target,index)=>{
     const nearest=next.nearest_stack_v1?.tasks[index],emptiest=next.emptiest_stack_v1?.tasks[index];
     return {index,target,nearest,emptiest,delta:finished(nearest)&&finished(emptiest)?emptiest!.cycle_ms!-nearest!.cycle_ms!:null};
   });
-  selectedTask=taskPairs[0]?.index;
+  selectedTask=taskPairs[0]?.index;if(!taskPairs.length)$('taskDetail').textContent='子結果目前不可用；請閱讀保存的 Study 摘要。';
   displayedDefinition={schema:'asrs-experiment-definition-v1',mode:'persistent',target:'B00',tasks:value.tasks_per_trajectory,seeds:[...value.seeds],scenario:'m1-grid27-v1',case_id:(value as any).design?.comparison_plan?.case_id??((next.nearest_stack_v1??next.emptiest_stack_v1)?.specification.design as any)?.case_id??'legacy',treatments:[...POLICIES] as Definition['treatments']};applyDefinition(displayedDefinition);
   $('emptyState').hidden=true;$('comparisonResults').hidden=false;
   $('workspaceTitle').textContent='Selected Trajectory · 策略比較';$('context').textContent=`${value.tasks_per_trajectory} 個相同請求 · workload seed ${chosen.seed} · 每個任務包含取箱與歸還`;
   $('scopeBadge').textContent=chosen.eligible?'配對完成':'比較未完整';$('scopeBadge').classList.toggle('incomplete',!chosen.eligible);
   const q=new URLSearchParams({comparison:value.experiment_id});if(value.pairs.length>1)q.set('seed',String(chosen.seed));history.replaceState(null,'','/?'+q);
   setResultLabels();renderOverall();renderCharts();renderTasks();renderTaskDetail();renderStudy();updatePlan();
-  message(chosen.eligible?'':`這批比較尚未完整，不能判定整體成本優劣：${chosen.excluded_reasons.join('；')}`,!chosen.eligible);
+  if(unavailable.length){message('子結果目前不可用；保留歷史摘要與有效配對分母，無法檢視缺失的 Trajectory。',true);showStudy(true)}
+  else message(chosen.eligible?'':`這批比較尚未完整，不能判定整體成本優劣：${chosen.excluded_reasons.join('；')}`,!chosen.eligible);
 }
 function comparable(){return !!pair?.eligible&&runs.nearest_stack_v1?.summary.outcome==='completed'&&runs.emptiest_stack_v1?.summary.outcome==='completed'}
 function renderOverall(){
@@ -149,7 +152,7 @@ function renderOverall(){
     ['總時間',seconds(n?.completion_ms),seconds(e?.completion_ms),signed(delta)],
     ['平均每個任務',valid?seconds(n!.completion_ms!/n!.completed):'—',valid?seconds(e!.completion_ms!/e!.completed):'—',valid?signed(delta!/taskPairs.length):'—'],
     ['Blocker 搬移',n?String(n.blocker_relocations):'—',e?String(e.blocker_relocations):'—',valid?`${e!.blocker_relocations-n!.blocker_relocations>0?'+':''}${e!.blocker_relocations-n!.blocker_relocations} 次`:'—'],
-    ['完成 / 預定',`${n?.completed??0} / ${taskPairs.length}`,`${e?.completed??0} / ${taskPairs.length}`,valid?'兩邊完整':'未完整'],
+    ['完成 / 預定',`${n?.completed??'—'} / ${study?.tasks_per_trajectory??taskPairs.length}`,`${e?.completed??'—'} / ${study?.tasks_per_trajectory??taskPairs.length}`,valid?'兩邊完整':'未完整'],
   ];
   $('overallTable').innerHTML=`<thead><tr><th>比較指標</th><th class="nearest">● Nearest</th><th class="emptiest">● Emptiest</th><th>Emptiest − Nearest</th></tr></thead><tbody>${rows.map(([label,nValue,eValue,d])=>`<tr><td>${label}</td><td>${nValue}</td><td>${eValue}</td><td>${d}</td></tr>`).join('')}</tbody>`;
 }
@@ -358,7 +361,7 @@ function renderStudy(){
   if(!study)return;
   const summary=study.summary;
   $('studyFinding').textContent=`${summary.valid_pairs} / ${summary.planned_pairs} 個有效 Trajectory 配對 · 平均總時間差（Emptiest − Nearest）：${signed(summary.delta_ms.mean)} · 跨 Seed SD：${summary.delta_ms.sd==null?'樣本不足，無法估計':seconds(summary.delta_ms.sd)}`;
-  $('studyTable').innerHTML=`<thead><tr><th>Seed</th><th class="nearest">Nearest 總時間</th><th class="emptiest">Emptiest 總時間</th><th>配對差值</th><th>狀態 / 選取</th></tr></thead><tbody>${study.pairs.map(p=>`<tr><td>${p.seed}</td>${POLICIES.map(policy=>`<td>${seconds(p.slots.find(s=>s.policy===policy)?.summary?.completion_ms)}</td>`).join('')}<td>${p.eligible?signed(p.delta_ms):'—'}</td><td><button data-trajectory="${p.seed}">${p.eligible?'查看 Trajectory':'不完整 · 查看原因'}</button>${p.eligible?'':`<small>${escape(p.excluded_reasons.join('；'))}</small>`}</td></tr>`).join('')}</tbody>`;
+  $('studyTable').innerHTML=`<thead><tr><th>Seed</th><th class="nearest">Nearest 總時間</th><th class="emptiest">Emptiest 總時間</th><th>配對差值</th><th>狀態 / 選取</th></tr></thead><tbody>${study.pairs.map(p=>`<tr><td>${p.seed}</td>${POLICIES.map(policy=>`<td>${seconds(p.slots.find(s=>s.policy===policy)?.summary?.completion_ms)}</td>`).join('')}<td>${p.eligible?signed(p.delta_ms):'—'}</td><td><button data-trajectory="${p.seed}">${p.eligible?'查看 Trajectory':'不完整 · 查看原因'}</button>${p.slots.some(s=>s.run_id&&unavailableRuns.has(s.run_id))?'<small>子結果目前不可用 · 歷史配對保留</small>':''}${p.eligible?'':`<small>${escape(p.excluded_reasons.join('；'))}</small>`}</td></tr>`).join('')}</tbody>`;
   for(const button of $('studyTable').querySelectorAll<HTMLButtonElement>('[data-trajectory]'))button.onclick=()=>void perform(async()=>{if(matrix){const c=matrix.studies.find((e:any)=>e.study.experiment_id===study!.experiment_id).case_id;await loadMatrix(matrix,c,Number(button.dataset.trajectory))}else{await loadComparison(study!,Number(button.dataset.trajectory));showStudy(false)}});
 }
 function artifactTask(artifact:Artifact,index:number):Task{
@@ -451,12 +454,13 @@ async function loadMatrix(value:any,caseId?:string,seed?:number){
   if(await hash(payload)!==artifact_digest)throw Error('Matrix hash mismatch');
   matrix=value;
   const entry=value.studies.find((s:any)=>s.case_id===caseId)??value.studies[0];
-  await loadComparison(entry.study,seed);showStudy(seed===undefined);
+  await loadComparison(entry.study,seed);showStudy(seed===undefined||pair!.slots.some(s=>s.run_id&&unavailableRuns.has(s.run_id)));
   const q=new URLSearchParams({matrix:value.experiment_id,case:entry.case_id});if(seed!==undefined)q.set('seed',String(seed));history.replaceState(null,'','/?'+q);
   renderFactors();
 }
 function renderFactors(){
+  const effect=(v:number|null)=>v==null?'—':`${v>0?'+':''}${(v/1000).toFixed(3)} s`;
   $('factorOverview').hidden=!matrix;if(!matrix)return;
-  $('factorOverview').innerHTML=`<p>跨 Scenario · ${matrix.summary.valid_pairs} / ${matrix.summary.planned_trajectories/2} 有效配對 · Reference 共用。條件式 95% seed-block bootstrap CI；非全因子研究。</p><table><thead><tr><th>Case</th><th>Δ / request</th><th>95% CI / request</th><th>n</th><th>Δ − Reference / request</th><th>95% CI · contrast n</th></tr></thead><tbody>${matrix.studies.map((entry:any)=>{const c=entry.case_id,e=matrix.analysis.per_request_ms[c],s=matrix.analysis.sensitivity[c];return `<tr><td><button data-case="${escape(c)}">${escape(c)}</button></td><td>${signed(e.mean)}</td><td>${e.ci95?e.ci95.map((v:number)=>signed(v)).join(' … '):'樣本不足'}</td><td>${e.n}</td><td>${s?signed(s.mean/(c==='H500'?1:entry.study.tasks_per_trajectory)):'共同對照'}</td><td>${s?(s.ci95?s.ci95.map((v:number)=>signed(v/(c==='H500'?1:entry.study.tasks_per_trajectory))).join(' … '):'樣本不足')+` · n=${s.n}`:'—'}</td></tr>`}).join('')}</tbody></table>`;
+  $('factorOverview').innerHTML=`<p>跨 Scenario · ${matrix.summary.valid_pairs} / ${matrix.summary.planned_trajectories/2} 有效配對 · Reference 共用。條件式 95% seed-block bootstrap CI；非全因子研究。</p><table><thead><tr><th>Case</th><th>Δ / request</th><th>95% CI / request</th><th>n</th><th>Δ − Reference / request</th><th>95% CI · contrast n</th></tr></thead><tbody>${matrix.studies.map((entry:any)=>{const c=entry.case_id,e=matrix.analysis.per_request_ms[c],s=matrix.analysis.sensitivity[c];return `<tr><td><button data-case="${escape(c)}">${escape(c)}</button></td><td>${effect(e.mean)}</td><td>${e.ci95?e.ci95.map((v:number)=>effect(v)).join(' … '):'樣本不足'}</td><td>${e.n}</td><td>${s?effect(s.mean/(c==='H500'?1:entry.study.tasks_per_trajectory)):'共同對照'}</td><td>${s?(s.ci95?s.ci95.map((v:number)=>effect(v/(c==='H500'?1:entry.study.tasks_per_trajectory))).join(' … '):'樣本不足')+` · n=${s.n}`:'—'}</td></tr>`}).join('')}</tbody></table>`;
   for(const b of $('factorOverview').querySelectorAll<HTMLButtonElement>('[data-case]'))b.onclick=()=>void perform(async()=>loadMatrix(matrix,b.dataset.case));
 }
