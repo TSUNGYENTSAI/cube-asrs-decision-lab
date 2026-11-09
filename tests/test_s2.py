@@ -102,6 +102,39 @@ def test_policy_error_atomic_and_invalid_workload():
     with pytest.raises(Rejected): make_spec(tasks=0)
 
 
+@pytest.mark.parametrize('reason', ['custody_invariant', 'capacity_invariant', 'grip_pose'])
+def test_unexpected_domain_rejection_is_model_error(monkeypatch, reason):
+    from asrs.domain import World
+    original_check = World.check
+    ready_checks = 0
+
+    def fail_task_boundary(world):
+        nonlocal ready_checks
+        original_check(world)
+        # First ready check is physical Retract completion; the next is the
+        # lifecycle invariant check, before the task can be counted complete.
+        if world.revision and not (world.active or world.ws or world.robot['cargo'] or world.claims or world.locks):
+            ready_checks += 1
+            if ready_checks == 2:
+                raise Rejected(reason)
+
+    monkeypatch.setattr(World, 'check', fail_task_boundary)
+    result, trace = run_trajectory(make_spec(workload=['B03', 'B00']), trace=True)
+    assert result['summary']['outcome'] == 'model_error'
+    assert result['summary']['reason'] == f'Rejected: {reason}'
+    assert result['summary']['started'] == 1
+    assert result['summary']['completed'] == 0
+    assert result['summary']['interrupted'] == 1
+    assert result['summary']['not_started'] == 1
+    assert result['tasks'][0]['outcome'] == 'model_error'
+    assert trace['summary']['valid'] is False
+    final = trace['records'][-1]['snapshot']
+    assert final['stacks']['S0'][-1] == 'B03'
+    assert sum(map(len, final['stacks'].values())) == 27
+    assert final['robot']['cargo'] is None and final['ws'] is None
+    assert not any(r['kind'] == 'task_completed' for r in trace['records'])
+
+
 def test_wall_timeout_observed_prefix_replay(monkeypatch):
     import asrs.s2 as s2
     r = run_trajectory(make_spec(workload=['B00'], wall_budget=1e-12))

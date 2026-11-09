@@ -187,7 +187,9 @@ def run_trajectory(spec, *, trace=False, proposal=None, observed_stop=None):
         except StopRun as stop:
             outcome, reason = stop.outcome, stop.reason
         except Exception as error:
-            outcome, reason = 'policy_error' if isinstance(error, Rejected) else 'model_error', f'{type(error).__name__}: {error}'
+            # Only explicit proposal rejection is a policy_error (StopRun above).
+            # Unexpected Domain/physical validation failures belong to the model.
+            outcome, reason = 'model_error', f'{type(error).__name__}: {error}'
 
     executor = Executor(env=env, world=world, record=record, sequence=lambda: seq,
                         started=started, horizon=spec['stops']['horizon_ms'],
