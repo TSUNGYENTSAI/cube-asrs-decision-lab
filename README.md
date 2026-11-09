@@ -2,11 +2,11 @@
 
 A personal, clean-room lab for inspecting synthetic top-access retrieval and comparing relocation policies. Real Python/salabim trials drive a TypeScript/Three.js workspace, immutable replay and 27-target paired evaluation.
 
-**Status:** this tree contains the complete existing A/B/C implementation from `acc2f9a1`. PR #8 brought A into `main`; PR #9 and #10 merged into intermediate implementation branches. The corrective integration PR targets `main` and preserves the existing implementation. Independent review, owner acceptance and integration merge remain separate. Tracking [#3](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/issues/3) stays open. See [main integration evidence](evidence/MAIN_INTEGRATION.md).
+**Status:** A/B/C are integrated into `main` through merged PR #12 (`91d2981`). Independent review and owner acceptance remain separate; tracking [#3](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/issues/3) stays open. [Integration evidence](evidence/MAIN_INTEGRATION.md) preserves the verified M1 baseline. The next delivery is the [S2 architecture review and experiment contract](docs/S2_ARCHITECTURE_CONTRACT.md), a proposed design for persistent retrieval/return trajectories; S2 runtime is not implemented yet.
 
 ## Start the review workspace
 
-Requirements: Python 3.12+, uv, Node 22.12+ (validated on Python 3.12.3 / Node 24.21.0). For the corrective integration PR, use `fix/m1-abc-main-integration`; after it merges, use `main`.
+Requirements: Python 3.12+, uv, Node 22.12+ (validated on Python 3.12.3 / Node 24.21.0). Use `main` for the integrated M1 baseline.
 
 ```bash
 ./scripts/start-review.sh

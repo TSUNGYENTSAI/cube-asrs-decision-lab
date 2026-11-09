@@ -1,6 +1,6 @@
 # M1 Engineering Handoff
 
-**Status (2026-11-09):** the existing A/B/C implementation is integrated on `fix/m1-abc-main-integration`, based on `main` at `890a6fed`, with no runtime changes from `acc2f9a1`. PR #8 merged A into `main`; #9 merged B into A's branch and #10 merged C into B's branch, so those PR merge states did not bring B/C into `main`. The corrective PR targets `main`; owner acceptance and Merge remain pending. [Re-run verification and frontend evidence](../evidence/MAIN_INTEGRATION.md).
+**Status (2026-11-09):** A/B/C are integrated into `main` through merged corrective PR #12 (`91d2981`), preserving the runtime tree from `acc2f9a1`. [Re-run verification and frontend evidence](../evidence/MAIN_INTEGRATION.md). Owner acceptance remains separate from Merge. Owner agreed to continue S2; the next review deliverable is the [S2 coupling inventory, refactor boundaries and experiment contract](S2_ARCHITECTURE_CONTRACT.md). S2 is proposed and not yet implemented.
 
 ## Checkpoints
 
