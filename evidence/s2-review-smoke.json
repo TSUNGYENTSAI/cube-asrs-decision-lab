@@ -1,20 +1,52 @@
 {
-  "url": "http://127.0.0.1:5173/s2.html?study=96d5b7ab-abbf-4817-941d-0519228b8d9e&run=63b0359a-03db-4fa9-a679-d123c8f56229",
-  "study_id": "96d5b7ab-abbf-4817-941d-0519228b8d9e",
-  "run_id": "63b0359a-03db-4fa9-a679-d123c8f56229",
-  "verification": "Verified replay · metrics, state & events",
-  "digests": {
-    "events": "46127e016b846e2a3eca0b710547d993664e1028d9df8e7c0f0f306df903cef8",
-    "metrics": "8155251b9e137f6a084434a1213f54cfbbf66b6be7e66954e396f2e678595e66",
-    "state": "8e6e6683166eb5b1ab892f7d06a0f4aa239e53f68158675368b20db870328c6e"
-  },
-  "task_100_start_ms": 4514000,
-  "task_100_source": "S0",
-  "terminal_grid_bins": 27,
-  "terminal_cargo": null,
-  "terminal_ws": null,
-  "webgl_calls": 116,
-  "navigation_and_capture_wall_ms": 4394.107617,
-  "posts_during_navigation": 0,
-  "page_errors": []
+  "url": "http://127.0.0.1:5173/s2.html?study=03e1e9e7-ab82-48bc-b3c8-84c94fc9b044&run=0d3e800c-af43-4891-b27a-fe4d5ee9f194",
+  "study_id": "03e1e9e7-ab82-48bc-b3c8-84c94fc9b044",
+  "review_fix_revision": "4c1645d6e5b350d888e1bc43d5b2c401ab9e01ab",
+  "policies": [
+    {
+      "policy": "nearest_stack_v1",
+      "run_id": "907635bb-8b24-427c-adb9-03c70770c498",
+      "verification": "Verified replay · metrics, state & events",
+      "digests": {
+        "events": "e19f2316396a79c0e6f9d8157036fe55abde9c0e18b93a537672140fecf90efb",
+        "metrics": "0fe71b4693f202b2f17f7c8e4d4e7d9bb9fc9b4a780fb586fdbb9efa271bb104",
+        "state": "c378cf0b5c5f278b332088b08df04d7e5fafb9edd5e09bca57c818d217b4d871"
+      },
+      "task100": {
+        "time": 4356000,
+        "grid_bins": 27
+      },
+      "ws_pickup_verified": true,
+      "terminal": {
+        "grid_bins": 27,
+        "ws": null,
+        "cargo": null,
+        "webgl_calls": 116
+      }
+    },
+    {
+      "policy": "emptiest_stack_v1",
+      "run_id": "0d3e800c-af43-4891-b27a-fe4d5ee9f194",
+      "verification": "Verified replay · metrics, state & events",
+      "digests": {
+        "events": "46127e016b846e2a3eca0b710547d993664e1028d9df8e7c0f0f306df903cef8",
+        "metrics": "8155251b9e137f6a084434a1213f54cfbbf66b6be7e66954e396f2e678595e66",
+        "state": "8e6e6683166eb5b1ab892f7d06a0f4aa239e53f68158675368b20db870328c6e"
+      },
+      "task100": {
+        "time": 4514000,
+        "grid_bins": 27
+      },
+      "ws_pickup_verified": true,
+      "terminal": {
+        "grid_bins": 27,
+        "ws": null,
+        "cargo": null,
+        "webgl_calls": 116
+      }
+    }
+  ],
+  "comparison_curves": 2,
+  "page_errors": [],
+  "scope": "Submitter smoke check, not independent review or owner acceptance"
 }

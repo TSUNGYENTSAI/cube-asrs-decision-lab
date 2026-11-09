@@ -2,7 +2,7 @@
 
 A personal, clean-room lab for inspecting synthetic top-access retrieval and comparing relocation policies. Real Python/salabim trials drive a TypeScript/Three.js workspace, immutable replay and 27-target paired evaluation.
 
-**Status:** M1 A/B/C are integrated; S2 persistent retrieval/return, compact deterministic results, the first 100-task × 10-seed study and task-aware verified replay are implemented for review. [S2 results and evidence](evidence/S2_RESULTS.md) report 20 completed trajectories /10 valid pairs. [S2 contract and roadmap](docs/S2_ARCHITECTURE_CONTRACT.md); [tracking #4](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/issues/4), deliveries #15–#17. [Implementation PR #18](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/pull/18) is ready for review. Owner acceptance and Merge remain separate; M1 tracking [#3](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/issues/3) stays open.
+**Status:** M1 A/B/C are integrated; S2 persistent retrieval/return, compact deterministic results, the first 100-task × 10-seed study and task-aware verified replay are implemented for review. [S2 results and evidence](evidence/S2_RESULTS.md) report 20 completed trajectories /10 valid pairs. [S2 contract and roadmap](docs/S2_ARCHITECTURE_CONTRACT.md); [tracking #4](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/issues/4), deliveries #15–#17. [Implementation PR #18](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/pull/18) is ready for review. Next: [S2.5 controlled robustness research #19](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/issues/19), planning only before S3/S4. Owner acceptance and Merge remain separate; M1 tracking [#3](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/issues/3) stays open.
 
 ## Start the review workspace
 
@@ -52,11 +52,11 @@ Restore the included compact research records before starting the bridge to insp
 
 ```bash
 mkdir -p artifacts/s2-runs artifacts/s2-studies
-cp evidence/s2/s2-runs/*.json artifacts/s2-runs/
-cp evidence/s2/s2-studies/*.json artifacts/s2-studies/
+cp evidence/s2-review-fix/s2-runs/*.json artifacts/s2-runs/
+cp evidence/s2-review-fix/s2-studies/*.json artifacts/s2-studies/
 ```
 
-[Open preserved study](http://localhost:5173/s2.html?study=96d5b7ab-abbf-4817-941d-0519228b8d9e). Results remain readable under changed code; verified historical replay requires the recorded source/dependency identity. Details and actual commands: [S2 delivery report](evidence/S2_RESULTS.md).
+[Open preserved study](http://localhost:5173/s2.html?study=03e1e9e7-ab82-48bc-b3c8-84c94fc9b044). Results remain readable under changed code; verified historical replay requires the recorded source/dependency identity. Details and actual commands: [S2 delivery report](evidence/S2_RESULTS.md).
 
 ```bash
 uv run asrs --s2 --seed 0 --tasks 100 --policy nearest_stack_v1

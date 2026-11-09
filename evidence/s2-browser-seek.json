@@ -1,9 +1,9 @@
 {
   "tasks": 3,
-  "task_navigation_wall_ms": 258,
+  "task_navigation_wall_ms": 278,
   "network_posts_during_seek": 0,
   "webgl_calls": 116,
-  "run_id": "d84b01e2-f5b5-4abb-b3aa-06bbeb8e4a27",
+  "run_id": "51d4fe07-c5df-4220-acba-459a512169de",
   "digests": {
     "events": "94a524746cab71d72f4b2ff18a5eab692abe613df2357582e0b1962f7d38b332",
     "state": "dc9df366722fd3ed6d731b44f31e9f1b8dfcdef8380b38f39dcac97e7752d5bc",
