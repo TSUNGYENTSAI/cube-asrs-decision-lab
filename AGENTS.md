@@ -18,7 +18,7 @@ Read [M1 architecture](docs/TOP_ACCESS_ARCHITECTURE_PROPOSAL_V0.md) and [Enginee
 
 One domain writer owns state/custody. A owns the single-trial runner, per-run metrics and versioned evidence; B reads those artifacts and owns real 3D plus the thin trial/artifact bridge; C invokes A for evaluation and reuses B for replay. Never recreate policies, timing, legality or simulated state in the frontend, or build a second runner for evaluation.
 
-M1 requires C1–C9 across A/B/C. Preserve approved fixture/model/policy IDs, fresh trials, typed failures and immutable evidence. M1 retains its single-retrieval semantics. S2 proposes persistent retrieval/return under its separate experiment contract; it is not implemented by the design review. No surface staging, service-time model, multiple robots, prediction, agent control, databases, infrastructure or generic plugin frameworks without explicit scope approval.
+M1 requires C1–C9 across A/B/C. Preserve approved fixture/model/policy IDs, fresh trials, typed failures and immutable evidence. M1 retains its single-retrieval semantics. S2 implements persistent retrieval/return under its separate experiment contract, compact durable results and deterministic backend re-simulation; preserve both evidence schemas. No surface staging, service-time model, multiple robots, prediction, agent control, databases, infrastructure or generic plugin frameworks without explicit scope approval.
 
 ## Research documentation baseline
 

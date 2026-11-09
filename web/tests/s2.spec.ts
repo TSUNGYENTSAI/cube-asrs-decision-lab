@@ -60,4 +60,5 @@ test('S2 full paired study and exact result to verified replay',async({page})=>{
   await page.screenshot({path:path.resolve('../evidence/screenshots/s2-study-replay.png'),fullPage:true});
   await page.reload();await expect(page.locator('#verification')).toContainText('Verified replay',{timeout:30000});
   await expect(page.locator('#studySummary')).toContainText('10/10 valid pairs');
+  await expect(page.locator('#cumulative svg polyline')).toHaveCount(2);
 });

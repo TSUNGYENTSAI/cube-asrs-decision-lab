@@ -1,34 +1,34 @@
 # S2 — Persistent single-robot experiment: architecture review and contract
 
-**2026-11-09 · Proposed design / Not Implemented.** Owner requested continuation after ABC merged. This delivers the S2-driven architecture review described in the handoff: coupling inventory, necessary refactor boundaries and experiment contract. This revision follows the [owner review direction](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/pull/14#issuecomment-6731196844): deterministic re-simulation, 100 tasks × 10 seeds, and incremental single-robot research. Current authorization covers plan revision and GitHub Issue decomposition; runtime implementation remains a subsequent delivery. It does not declare S2 results or M1 owner acceptance.
+**2026-11-09 · Implemented / Review Pending.** Owner authorized end-to-end S2 execution after the [plan review direction](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/pull/14#issuecomment-6731196844). Shared execution, persistent 100×10 study, compact results and verified re-simulation research UX are implemented. [Actual results, commands, profiling and rendered evidence](../evidence/S2_RESULTS.md). This does not declare owner acceptance or authorize automatic Merge; S3/S4/DOE remain future research.
 
 ## 1. Decision and verified baseline
 
-**Recommendation: Go for the bounded S2 design below.** Use S2 to separate task lifecycle from physical transfers and run termination. Keep one Domain writer and one salabim execution core for M1 and S2. A general simulation framework, configurable geometry and new optimization algorithms are unnecessary for this question.
+**Implemented scope:** Use S2 to separate task lifecycle from physical transfers and run termination. Keep one Domain writer and one salabim execution core for M1 and S2. A general simulation framework, configurable geometry and new optimization algorithms are unnecessary for this question.
 
-Integration PR #12 is merged. This branch incorporates latest `main` at `6e66dd9`, including PR #13 and removal of retired local Issue drafts. Runtime remains unchanged. The source references below describe that baseline, before refactoring.
+Integration PR #12 is merged. This branch incorporates latest `main` at `6e66dd9`, including PR #13 and removal of retired local Issue drafts. The inventory below describes the pre-refactor baseline; pinned source links retain its meaning. Current implementation and validation are documented in the results report.
 
 Research question A01: **For the same initial inventory and external sequence of bin requests, how do Nearest and Emptiest relocation choices change inventory trajectories and cumulative retrieval/return cost?** M1's 27 independent target pairs cannot answer this question.
 
-The agreed direction is persistent state, one robot, retrieval followed by return to the task's source stack, and matched external demand. The initial study size and controlled return rule are owner-directed. Seeds 0–9, uniform demand and descriptive analysis details below make that first study reproducible; there are no measured S2 results yet.
+The agreed direction is persistent state, one robot, retrieval followed by return to the task's source stack, and matched external demand. The initial study size and controlled return rule are owner-directed. Seeds 0–9 and uniform demand produced the first recorded study: 20 completed trajectories, ten valid pairs, verified normalized digests; conclusions remain fixture-conditional.
 
 ## 2. Coupling inventory — confirmed as built
 
 | Source at baseline | Observed behavior | S2 consequence / required action |
 | --- | --- | --- |
-| [`World.__post_init__`](../src/asrs/domain.py#L48) | Requires nine stacks of capacity four, fixed coordinates/start/dock and model ID. | Keep this validation for the first S2 fixture. Arbitrary layouts are not necessary to test persistence. |
-| [`World.complete`](../src/asrs/domain.py#L158) | WS Release sets `terminal='completed'`; `start` rejects phases after terminal. | Physical release must cease deciding the whole run's outcome. An explicit M1 lifecycle still ends at that same boundary. |
-| [`World.reserve` / `start` / `complete`](../src/asrs/domain.py#L80) | Source must be a stack; Grip reads/pops stack membership. There is no WS pickup. | Add validated WS-source claims, Grip and lock cleanup. Clearing `terminal` alone cannot implement return. |
-| [`run_trial`](../src/asrs/runner.py#L35) | Creates World, clock, nested DES component, recorder, decisions, metrics and terminal evidence together. `source` is captured once. | Extract shared transfer/phase execution and recording; resolve source and depth anew at each task start while retaining World, clock, revisions and robot pose. |
-| [`proposal(world, ordered)`](../src/asrs/runner.py#L141) | Injection hook receives the mutable World; built-in policies sort copies with fixed IDs. | Policy gets detached immutable observations; Domain revalidates proposal revision and legality before reserving. Preserve existing sorting keys. |
-| [`phase` / `metrics`](../src/asrs/runner.py#L80) | Intervals close over trial source; metrics have one completion reference and `m1-metrics-v1`. | Pass each operation's actual source/destination explicitly; attach task IDs and add separate S2 metric definitions. |
-| [`evaluate` / `pair_key`](../src/asrs/evaluation.py#L18) | 54 calls each create a fresh world; source/depth must match across each M1 pair. | S2 compares entire trajectories; realized source/depth are outcomes and can differ across treatments. Preserve M1 evaluator behavior. |
-| [`validate_artifact`](../src/asrs/artifacts.py#L15) | Only `asrs-run-v1`; successful run requires target at WS and sum of phases equal completion time. | Introduce an explicit S2 schema and validator. A returned target cannot be represented honestly as an M1 successful artifact. Reuse exclusive atomic publication for compact results, not mandatory full traces. |
-| [`api.py`](../src/asrs/api.py#L28), [`main.ts`](../web/src/main.ts#L7), [`evidence.ts`](../web/src/evidence.ts#L7) | M1-only inputs, one target per artifact and v1-only replay validation. | Keep M1 consumers compatible; later add explicit S2 entry, task-aware artifact types, inspection and validation. Never label an S2 artifact v1 just to load it. |
+| [`World.__post_init__`](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/blob/6e66dd9/src/asrs/domain.py#L48) | Requires nine stacks of capacity four, fixed coordinates/start/dock and model ID. | Keep this validation for the first S2 fixture. Arbitrary layouts are not necessary to test persistence. |
+| [`World.complete`](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/blob/6e66dd9/src/asrs/domain.py#L158) | WS Release sets `terminal='completed'`; `start` rejects phases after terminal. | Physical release must cease deciding the whole run's outcome. An explicit M1 lifecycle still ends at that same boundary. |
+| [`World.reserve` / `start` / `complete`](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/blob/6e66dd9/src/asrs/domain.py#L80) | Source must be a stack; Grip reads/pops stack membership. There is no WS pickup. | Add validated WS-source claims, Grip and lock cleanup. Clearing `terminal` alone cannot implement return. |
+| [`run_trial`](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/blob/6e66dd9/src/asrs/runner.py#L35) | Creates World, clock, nested DES component, recorder, decisions, metrics and terminal evidence together. `source` is captured once. | Extract shared transfer/phase execution and recording; resolve source and depth anew at each task start while retaining World, clock, revisions and robot pose. |
+| [`proposal(world, ordered)`](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/blob/6e66dd9/src/asrs/runner.py#L141) | Injection hook receives the mutable World; built-in policies sort copies with fixed IDs. | Policy gets detached immutable observations; Domain revalidates proposal revision and legality before reserving. Preserve existing sorting keys. |
+| [`phase` / `metrics`](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/blob/6e66dd9/src/asrs/runner.py#L80) | Intervals close over trial source; metrics have one completion reference and `m1-metrics-v1`. | Pass each operation's actual source/destination explicitly; attach task IDs and add separate S2 metric definitions. |
+| [`evaluate` / `pair_key`](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/blob/6e66dd9/src/asrs/evaluation.py#L18) | 54 calls each create a fresh world; source/depth must match across each M1 pair. | S2 compares entire trajectories; realized source/depth are outcomes and can differ across treatments. Preserve M1 evaluator behavior. |
+| [`validate_artifact`](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/blob/6e66dd9/src/asrs/artifacts.py#L15) | Only `asrs-run-v1`; successful run requires target at WS and sum of phases equal completion time. | Introduce an explicit S2 schema and validator. A returned target cannot be represented honestly as an M1 successful artifact. Reuse exclusive atomic publication for compact results, not mandatory full traces. |
+| [`api.py`](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/blob/6e66dd9/src/asrs/api.py#L28), [`main.ts`](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/blob/6e66dd9/web/src/main.ts#L7), [`evidence.ts`](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/blob/6e66dd9/web/src/evidence.ts#L7) | M1-only inputs, one target per artifact and v1-only replay validation. | Keep M1 consumers compatible; later add explicit S2 entry, task-aware artifact types, inspection and validation. Never label an S2 artifact v1 just to load it. |
 
 The existing domain conservation checks, reservation capacity checks, X-then-Y paths, per-phase evidence and exclusive artifact publication are useful foundations. Their presence does not establish WS pickup or persistent-task correctness.
 
-## 3. Necessary refactor boundaries — proposed
+## 3. Shared runtime boundaries
 
 ```mermaid
 flowchart TD
@@ -62,7 +62,7 @@ flowchart TD
 
 Module names are implementation choices. A small `policies` module and shared executor can express these boundaries without introducing registries, generalized resource managers or a plugin SDK. The M1 wrapper must call the extracted executor; implementing a parallel S2 loop while leaving duplicated M1 phase logic would fail the reuse objective.
 
-## 4. S2 experiment contract — proposed
+## 4. S2 experiment contract
 
 ### Scenario, demand and treatments
 
@@ -115,7 +115,7 @@ After the first non-completed task, stop that trajectory: no task skipping, auto
 
 A valid cost pair requires two published, validated, fully completed trajectories with matching controls. Exclude incomplete pairs from full-horizon delta, retain them in planned-pair and failure counts, and show exclusion reasons. Prefix metrics may be inspected only with explicit observed horizon/count; they cannot be silently substituted into the primary comparison. Evidence integrity and research eligibility are separate fields; a trustworthy censored artifact is still ineligible for a complete-pair delta.
 
-## 5. Durable results and deterministic re-simulation — proposed implementation
+## 5. Durable results and deterministic re-simulation
 
 Use an explicit S2 result schema such as `asrs-s2-result-v1` with versioned lifecycle, return, metric and digest definitions. Existing `asrs-run-v1` M1 ledger artifacts, validation, storage and replay remain compatible. Do not migrate M1 onto S2 storage as part of this work.
 
@@ -142,7 +142,7 @@ Trade-off: compact durable evidence reduces storage coupling but requires histor
 
 ## 6. Bounded delivery sequence and acceptance evidence
 
-Tracking: [S2 #4](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/issues/4). Deliveries: [shared core #15](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/issues/15) → [headless study #16](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/issues/16) → [research replay/UX #17](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/issues/17). These Issues allocate work under this contract; creation is not runtime Implementation Go.
+Tracking: [S2 #4](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/issues/4). Deliveries: [shared core #15](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/issues/15) → [headless study #16](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/issues/16) → [research replay/UX #17](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/issues/17). These Issues allocate work under this contract. Owner subsequently authorized implementation; the three deliveries are implemented and ready for review.
 
 1. **Shared core + M1 regression:** extract shared phase/transfer execution, detached Policy observation and lifecycle ownership. Provide reducer/optional transient trace seams without rewriting M1 storage. Preserve existing M1 normalized artifacts/metrics, validation and viewer flows. Keep fixed geometry validation for S2.
 2. **S2 headless evidence + first study:** add WS pickup, persistent tasks, exact saved specification, compact result/validator, online metrics/digests, CLI and paired evaluation. Pass 2–10-task correctness and determinism gates, including repeated B00 and B00→B03 source changes. Profile both policies and replay, freeze documented common stop settings, then execute **100 tasks × 10 seeds × 2 policies**. Deliver all 20 result slots, 10 pair denominators and a fixture-conditional analysis, with failures retained. No complete research UX claim yet.
@@ -176,8 +176,13 @@ When bin counts differ, literal bin IDs cannot supply equivalent requests across
 
 Minimum future seams: carry an explicit return strategy ID/configuration in specification and isolate the fixed destination rule from relocation selection; operation executor accepts resolved endpoints. Keep scenario data at the fixture/geometry boundary so a future scenario validator/path/drive-plane change can be made coherently. Current 3×3 coordinates, capacity four, raised z=5, dock edge and fixed validation may remain for S2; do not scatter new copies in policy, analysis or viewer. S4 will need a new geometry/model version and validation of those assumptions, not a falsely generic parameter added now. No SDK, generic grid framework, SKU/order model or multiple robots is in this revision.
 
-## 8. Review evidence and decisions
+## 8. Implementation and review evidence
 
-This is a plan-only revision against latest main including PR #13. No runtime, dependency lock or tests are changed, no retired Issue drafts are restored, and no S2 experimental results are claimed. Documentation checks validate local links/anchors, obsolete-scale/storage wording and diff whitespace; runtime regression results from the original PR describe that earlier unchanged-runtime check, not a new S2 run.
+- Shared physical execution: `src/asrs/runtime.py`; immutable observations: `src/asrs/policies.py`; unchanged M1 wrapper: `src/asrs/runner.py`.
+- Persistent tasks, streaming digests/metrics, compact result validation and verified replay: `src/asrs/s2.py`; measured budgets and paired study: `src/asrs/s2_study.py`.
+- Thin S2 endpoints and CLI share that backend. `/s2.html` reuses the existing Three.js Viewer and phase interpolation, with task navigation, verification status, paired curves and inventory inspection.
+- [Actual study results and reproducibility evidence](../evidence/S2_RESULTS.md): 20 completed trajectories, ten valid pairs; all twenty reruns and reversed-order digests match. Original 54 normalized M1 run digests match preserved evidence. Python and actual browser regression checks are recorded there.
+- S2 headless execution does not retain the complete trace. It streams canonical event/state hashes and metric reduction; `trace=True` is only used for transient replay/diagnostics. JSON wire normalization preserves integral numeric values across Python and JavaScript.
+- Wall-interrupted historical playback verifies the recorded logical prefix, not the time at which a host deadline triggers. A source/dependency mismatch never receives a verified trace. Current replay checks loaded source identity and recorded commit availability; automatic historical checkout/install is outside this delivery.
 
-Skills used: `engineering-scope-review` and `semantic-boundary-review`. Concrete observations: stored evidence and regenerated animation need separate contracts; wall interruption needs a recorded prefix boundary; changing scene size without controlling occupancy/demand confounds attribution. The revised plan resolves these points without adding infrastructure. No skill-instruction change is supported by this task. No owner decision blocks Issue creation; numerical safety budgets are chosen from implementation profiling, and S3/S4 treatment details belong to their future study designs.
+The implementation remains fixed to S2's approved geometry and return rule. Full ledgers/checkpoints, alternative return placement and generic geometry have not been introduced. Reviewer/owner acceptance remains separate from successful self-checks.

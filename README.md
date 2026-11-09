@@ -2,7 +2,7 @@
 
 A personal, clean-room lab for inspecting synthetic top-access retrieval and comparing relocation policies. Real Python/salabim trials drive a TypeScript/Three.js workspace, immutable replay and 27-target paired evaluation.
 
-**Status:** A/B/C are integrated into `main` through merged PR #12 (`91d2981`). Independent review and owner acceptance remain separate; tracking [#3](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/issues/3) stays open. [Integration evidence](evidence/MAIN_INTEGRATION.md) preserves the verified M1 baseline. The next delivery is the [S2 architecture review and experiment contract](docs/S2_ARCHITECTURE_CONTRACT.md), a plan for 100 tasks × 10 seeds × 2 relocation policies with fixed return-to-source, compact durable results and verified deterministic re-simulation replay. Its roadmap continues with S3 return strategy, S4 controlled scenario variation and interaction/DOE studies. Follow [S2 tracking #4](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/issues/4) for the three delivery Issues. S2 runtime is not implemented yet.
+**Status:** M1 A/B/C are integrated; S2 persistent retrieval/return, compact deterministic results, the first 100-task × 10-seed study and task-aware verified replay are implemented for review. [S2 results and evidence](evidence/S2_RESULTS.md) report 20 completed trajectories /10 valid pairs. [S2 contract and roadmap](docs/S2_ARCHITECTURE_CONTRACT.md); [tracking #4](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/issues/4), deliveries #15–#17. Owner acceptance and Merge remain separate; M1 tracking [#3](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/issues/3) stays open.
 
 ## Start the review workspace
 
@@ -44,6 +44,26 @@ tar -xzf evidence/evaluation54-runs.tar.gz -C artifacts
 
 [Open saved evaluation](http://localhost:5173/?experiment=c36b9cd9-36dc-477b-92bc-e4e26c579399). New runs always have new IDs; normalized evidence is reproducible.
 
+## S2 persistent research
+
+Open [S2 workspace](http://localhost:5173/s2.html) from the M1 header. Run a trajectory or **Run paired study · 100 × 10**. Both policies share the same saved sequence per seed; inventory persists, and targets return to their source at task start. Select either policy in a seed row to verify its backend re-simulation and inspect tasks, return custody, inventory and cost trends. Digest/version mismatches are explicitly unverified and cannot animate.
+
+Restore the included compact research records before starting the bridge to inspect the preserved study:
+
+```bash
+mkdir -p artifacts/s2-runs artifacts/s2-studies
+cp evidence/s2/s2-runs/*.json artifacts/s2-runs/
+cp evidence/s2/s2-studies/*.json artifacts/s2-studies/
+```
+
+[Open preserved study](http://localhost:5173/s2.html?study=96d5b7ab-abbf-4817-941d-0519228b8d9e). Results remain readable under changed code; verified historical replay requires the recorded source/dependency identity. Details and actual commands: [S2 delivery report](evidence/S2_RESULTS.md).
+
+```bash
+uv run asrs --s2 --seed 0 --tasks 100 --policy nearest_stack_v1
+uv run asrs --s2-study
+uv run asrs --replay-s2 RUN_ID
+```
+
 ## Verification and evidence
 
 ```bash
@@ -70,6 +90,6 @@ uv run asrs --evaluate --reverse
 
 ## Scope and provenance
 
-Fixed 3×3×4 synthetic grid, 27 bins, one robot and edge WS. A trial ends at WS Release completion. Metrics describe independent retrievals; no continuous throughput, service, return/restore, multi-robot traffic, layout editor or occupancy sweep.
+Fixed 3×3×4 synthetic grid, 27 bins, one robot and edge WS. M1 independent trials end at WS Release. S2 continues with return-to-source and final retract across persistent tasks. Synthetic metrics do not establish hardware throughput. Service-time models, alternative return strategies, multiple robots, layout editing and scenario sweeps remain future research.
 
 Original model and visual geometry; no former-employer code, confidential material, customer data or commercial CAD/performance constants. These deterministic fixture results do not establish hardware timing or a general policy ranking.

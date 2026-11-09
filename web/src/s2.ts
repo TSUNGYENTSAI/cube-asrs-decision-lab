@@ -48,6 +48,12 @@ async function openResult(r:Result,companions?:Result[]){
   $('taskSelect').replaceChildren();for(const task of r.tasks){const option=el('option',`${task.index+1} · ${task.target} · ${task.source} · depth ${task.depth}`);option.value=String(task.index);$('taskSelect').append(option)}
   render();message('Verified historical replay ready. Navigation uses the transient trace.');
 }
+async function loadRun(id:string){
+  const pair=study?.pairs.find(p=>p.slots.some(s=>s.run_id===id));
+  const companions=pair?await Promise.all(pair.slots.filter(s=>s.available&&s.run_id).map(s=>api('/s2/runs/'+s.run_id).then(checkResult))):undefined;
+  const selected=companions?.find(r=>r.run_id===id)??await api('/s2/runs/'+encodeURIComponent(id));
+  await openResult(selected,companions);
+}
 function render(){if(!trace||!result)return;const state=stateAt(trace,time,explicitSeq);currentSeq=state.record.seq;viewer.update(state.snapshot,state.pose);$<HTMLInputElement>('timeline').value=String(state.t);$('clock').textContent=`t ${(state.t/1000).toFixed(3)} s · event ${currentSeq}`;
   const taskIndex=(state.record as typeof state.record & {task_index:number|null}).task_index;
   const task=taskIndex==null?undefined:result.tasks[taskIndex];
@@ -81,7 +87,7 @@ async function showStudy(s:Study){if(s.schema!=='asrs-s2-study-v1')throw Error('
 }
 $('s2run').onclick=()=>void request(async()=>{message('Executing persistent trajectory…');const r=await api('/s2/trajectories',{seed:Number($<HTMLInputElement>('seed').value),tasks:Number($<HTMLInputElement>('tasks').value),policy:$<HTMLSelectElement>('policy').value});await openResult(r)});
 $('s2study').onclick=()=>void request(async()=>{message('Profiling both policies, then executing 20 trajectories…');await showStudy(await api('/s2/studies',{}));message('Paired study saved. Select a policy result to verify and inspect replay.');$('studyResults').scrollIntoView({block:'start'})});
-$('openResult').onsubmit=e=>{e.preventDefault();void request(async()=>openResult(await api('/s2/runs/'+encodeURIComponent($<HTMLInputElement>('runId').value))))};
+$('openResult').onsubmit=e=>{e.preventDefault();void request(async()=>loadRun($<HTMLInputElement>('runId').value))};
 $('openStudy').onsubmit=e=>{e.preventDefault();void request(async()=>{await showStudy(await api('/s2/studies/'+encodeURIComponent($<HTMLInputElement>('studyId').value)));message('Saved study loaded.')})};
 $('taskSelect').onchange=()=>jump(Number($<HTMLSelectElement>('taskSelect').value));
 $('layer').onchange=()=>{viewer.cutaway=Number($<HTMLSelectElement>('layer').value);viewer.update(viewer.snapshot,viewer.pose)};$('camera').onclick=()=>viewer.home();$('top').onclick=()=>viewer.top();
@@ -91,6 +97,6 @@ $('play').onclick=()=>{if(trace&&time>=trace.summary.stop_t){time=0;explicitSeq=
 function step(delta:number){if(!trace)return;playing=false;explicitSeq=Math.max(0,Math.min(trace.records.length-1,currentSeq+delta));time=trace.records[explicitSeq].t;render()}
 $('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
 let last=performance.now();function frame(now:number){if(trace&&playing){explicitSeq=undefined;time=Math.min(trace.summary.stop_t,time+(now-last)*Number($<HTMLSelectElement>('speed').value));if(time>=trace.summary.stop_t)playing=false;render()}last=now;requestAnimationFrame(frame)}requestAnimationFrame(frame);
-async function init(){try{const f=await api('/fixture');initial=f.snapshot;viewer=new Viewer($('viewport'),f.config,initial,()=>{});message('Ready · persistent S2 research');const params=new URLSearchParams(location.search);const studyId=params.get('study');if(studyId)await showStudy(await api('/s2/studies/'+encodeURIComponent(studyId)));const run=params.get('run');if(run)await request(async()=>openResult(await api('/s2/runs/'+encodeURIComponent(run))));
+async function init(){try{const f=await api('/fixture');initial=f.snapshot;viewer=new Viewer($('viewport'),f.config,initial,()=>{});message('Ready · persistent S2 research');const params=new URLSearchParams(location.search);const studyId=params.get('study');if(studyId)await showStudy(await api('/s2/studies/'+encodeURIComponent(studyId)));const run=params.get('run');if(run)await request(async()=>loadRun(run));
   if(import.meta.env.DEV)Object.assign(window,{__S2_TEST__:{getState:()=>({result,trace,time,seq:currentSeq,snapshot:viewer.snapshot,pose:viewer.pose,study,webgl:viewer.renderer.info.render.calls})}});
 }catch(e){message(String(e),true)}}void init();
