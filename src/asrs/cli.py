@@ -7,6 +7,7 @@ from .artifacts import save_run
 
 def main():
     parser = argparse.ArgumentParser(description='Fresh single-target synthetic DES trial')
+    parser.add_argument('--s25', action='store_true', help='Execute resolved five-case sensitivity matrix and verify all runs')
     parser.add_argument('--s2', action='store_true', help='Persistent retrieval/return trajectory')
     parser.add_argument('--s2-study', action='store_true', help='Profile then run the paired 100x10 study')
     parser.add_argument('--replay-s2', metavar='RUN_ID', help='Verify compact S2 result by re-simulation')
@@ -19,6 +20,11 @@ def main():
     parser.add_argument('--horizon', type=int, default=600000)
     parser.add_argument('--output', default='artifacts')
     args = parser.parse_args()
+    if args.s25:
+        from .s2_study import evaluate_matrix
+        e = evaluate_matrix(args.output)
+        print(json.dumps({'experiment_id':e['experiment_id'], 'summary':e['summary'], 'analysis':e['analysis']}, indent=2))
+        return
     if args.s2_study:
         from .s2_study import evaluate_s2
         e = evaluate_s2(args.output, tasks=args.tasks, reverse=args.reverse)

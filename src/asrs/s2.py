@@ -52,7 +52,7 @@ def wire_numbers(value):
 
 
 def make_spec(seed=0, policy=POLICIES[0], *, tasks=100, workload=None,
-              scenario=None, horizon=10_000_000, wall_budget=60):
+              scenario=None, horizon=10_000_000, wall_budget=60, provenance=None):
     config = deepcopy(fixture() if scenario is None else scenario)
     bins = World(config).bin_ids
     rng = random.Random(seed)
@@ -66,6 +66,8 @@ def make_spec(seed=0, policy=POLICIES[0], *, tasks=100, workload=None,
             'digests': 'sha256-canonical-events-state-metrics-v1',
             'stops': {'horizon_ms': horizon, 'wall_seconds': wall_budget},
             'implementation': implementation_identity()}
+    if provenance is not None:
+        spec['design'] = deepcopy(provenance)
     validate_spec(spec)
     return spec
 
@@ -82,6 +84,10 @@ def validate_spec(spec):
             raise Rejected('invalid_s2_workload')
         if digest(spec['scenario']) != spec['initial_hash'] or digest(requests) != spec['workload_hash']:
             raise Rejected('s2_spec_hash')
+        if 'design' in spec:
+            from .study_design import validate_design
+            seed = spec['generator']['seed']
+            validate_design(spec['scenario'], {seed:requests}, {seed:spec['design']}, [seed], len(requests))
         h, w = spec['stops']['horizon_ms'], spec['stops']['wall_seconds']
         if not isinstance(h, int) or isinstance(h, bool) or h < 0 or not isinstance(w, (int, float)) or isinstance(w, bool) or not math.isfinite(w) or w <= 0:
             raise Rejected('invalid_s2_stops')

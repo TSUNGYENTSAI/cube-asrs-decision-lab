@@ -2,11 +2,11 @@
 
 ## Current interface
 
-The long-term direction is an Experiment Workbench supporting distinct experiment semantics, saved definitions and later Scenario / Factor / Treatment comparisons. The current MVP offers Independent Retrieval and Persistent Tasks in one workspace; Nearest/Emptiest, 1–100 tasks and 1–10 seeds are currently implemented controls, not permanent product boundaries. Do not claim complete Phase A or remove a mode by treating S2 Tasks=1 as M1.
+The long-term direction is an Experiment Workbench supporting distinct experiment semantics, saved definitions and later Scenario / Factor / Treatment comparisons. The current MVP offers Independent Retrieval and Persistent Tasks in one workspace; Nearest/Emptiest, 1–500 tasks and 1–10 seeds are currently implemented controls, not permanent product boundaries. Do not claim complete Phase A or remove a mode by treating S2 Tasks=1 as M1.
 
 Keep the blue three-column layout, comparison-first analysis, viewport fit and on-demand 3D. M1 compares independent target retrievals ending at WS Release; S2 compares complete trajectories with return and final retract. Multi-seed results start at Study Overview, then selected trajectory and task diagnostics. A task is not an independent statistical replicate.
 
-[Current MVP specification](docs/COMPARISON_WORKSPACE.md) and [README](README.md) describe implemented behavior. Keep this a small personal case; do not add generic plugin frameworks, databases, job queues or broad test platforms. Extend the existing workflow gradually; S2.5 factors remain planning only.
+[Current MVP specification](docs/COMPARISON_WORKSPACE.md) and [README](README.md) describe implemented behavior. Keep this a small personal case; do not add generic plugin frameworks, databases, job queues or broad test platforms. Extend the existing workflow gradually; S2.5 factors are authorized: reuse the existing paired evaluator and Workbench; review the controlled evidence before S3.
 
 ## Simulation boundaries
 

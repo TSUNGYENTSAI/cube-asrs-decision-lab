@@ -33,10 +33,10 @@ const finished=(task:Task|undefined)=>task?.outcome==='completed'&&task.cycle_ms
 $('app').innerHTML=`<div class="shell">
 <header><div class="brandmark">▦</div><div><h1>ASRS Research Lab</h1><p>同一實驗 · 雙策略配對 · 按需檢視</p></div><div class="header-purpose"><strong>一次執行，直接看差異</strong><p>整體成本 → 差距出現的位置 → 任務解釋</p></div><div class="header-actions"><button id="toggleSetup">設定</button><button id="toggleDetails">任務明細</button><span class="badge">Controlled comparison</span></div></header>
 <main>
-<aside class="card setup"><div class="setup-scroll"><div class="eyebrow">01 / 共同實驗條件</div><h2>設定一個比較</h2><p class="setup-intro">兩種策略從相同庫存開始，執行完全相同的請求。</p><label for="experimentMode">Experiment Mode</label><select id="experimentMode"><option value="persistent">Persistent Tasks</option><option value="independent">Independent Retrieval</option></select><p id="modeDescription" class="mode-description"></p><div id="independentSetup" hidden><label for="target">指定箱子 / 範圍</label><select id="target"><option value="all">全部 27 個 Target · 每次重置</option></select></div><div id="persistentSetup"><label for="taskCount">共同任務數</label><input id="taskCount" type="number" min="1" max="100" step="1" value="100"><small>目前支援 1–100 個連續任務。</small><label for="workloadSeed">工作負載種子</label><input id="workloadSeed" type="number" step="1" value="0"><small>相同種子會產生相同的請求順序。</small><label for="seedCount">Seed 數量</label><input id="seedCount" type="number" value="1" min="1" max="10"><small>由上方種子起連續取 1–10 個 seeds。</small></div><label>本次比較的策略</label><div class="policy-box"><div><i class="dot nearest"></i><strong>Nearest</strong><span>距離最近的合法 stack</span></div><div><i class="dot emptiest"></i><strong>Emptiest</strong><span>空位最多的合法 stack</span></div></div><details class="scenario"><summary>固定初始配置 · 27 bins</summary><p>3 × 3 stacks · 每 stack 容量 4<br>75% occupancy · 9 個空位<br>1 robot · 1 workstation</p><button id="previewInitial">查看初始配置 3D ↗</button></details><details class="saved"><summary>保存 / 重開實驗設計</summary><input id="definitionName" value="我的實驗" aria-label="實驗名稱"><button id="saveDraft">保存未執行設計</button><select id="savedDefinitions" aria-label="本機實驗設計"></select><button id="loadDefinition">載入為可修改草稿</button><button id="openDefinitionResult">開啟原執行結果</button><small>載入後修改不會改寫舊結果；每次執行保存一份設定快照。</small></details><div class="lifecycle-note"><strong>本次完成條件</strong><p id="lifecycleDescription"></p></div></div><div class="setup-actions"><p id="runPlan">100 個相同請求 × 2 種策略</p><button id="run" class="primary">▶ 執行兩種策略</button><small>一次產生配對結果，不需要分開執行。</small></div></aside>
+<aside class="card setup"><div class="setup-scroll"><div class="eyebrow">01 / 共同實驗條件</div><h2>設定一個比較</h2><p class="setup-intro">兩種策略從相同庫存開始，執行完全相同的請求。</p><label for="experimentMode">Experiment Mode</label><select id="experimentMode"><option value="persistent">Persistent Tasks</option><option value="independent">Independent Retrieval</option></select><p id="modeDescription" class="mode-description"></p><div id="independentSetup" hidden><label for="target">指定箱子 / 範圍</label><select id="target"><option value="all">全部 27 個 Target · 每次重置</option></select></div><div id="persistentSetup"><label for="caseId">Scenario / Demand</label><select id="caseId"><option value="legacy">S2 原始配置 · Uniform</option><option value="O50">O50 · 18 bins · Uniform</option><option value="Reference">Reference · 27 bins · Uniform</option><option value="O86">O86 · 31 bins · Uniform</option><option value="Skew">Skew · 27 bins · Hotspot</option><option value="H500">H500 · 27 bins · Uniform</option><option value="matrix">五組受控矩陣 · 100/500 Tasks</option></select><label for="taskCount">共同任務數</label><input id="taskCount" type="number" min="1" max="500" step="1" value="100"><small>目前支援 1–500 個連續任務。</small><label for="workloadSeed">工作負載種子</label><input id="workloadSeed" type="number" step="1" value="0"><small>相同種子會產生相同的請求順序。</small><label for="seedCount">Seed 數量</label><input id="seedCount" type="number" value="1" min="1" max="10"><small>由上方種子起連續取 1–10 個 seeds。</small></div><label>本次比較的策略</label><div class="policy-box"><div><i class="dot nearest"></i><strong>Nearest</strong><span>距離最近的合法 stack</span></div><div><i class="dot emptiest"></i><strong>Emptiest</strong><span>空位最多的合法 stack</span></div></div><details class="scenario"><summary id="scenarioLabel">固定初始配置 · 27 bins</summary><p id="scenarioDescription">3 × 3 stacks · 每 stack 容量 4<br>75% occupancy · 9 個空位<br>1 robot · 1 workstation</p><button id="previewInitial">查看初始配置 3D ↗</button></details><details class="saved"><summary>保存 / 重開實驗設計</summary><input id="definitionName" value="我的實驗" aria-label="實驗名稱"><button id="saveDraft">保存未執行設計</button><select id="savedDefinitions" aria-label="本機實驗設計"></select><button id="loadDefinition">載入為可修改草稿</button><button id="openDefinitionResult">開啟原執行結果</button><small>載入後修改不會改寫舊結果；每次執行保存一份設定快照。</small></details><div class="lifecycle-note"><strong>本次完成條件</strong><p id="lifecycleDescription"></p></div></div><div class="setup-actions"><p id="runPlan">100 個相同請求 × 2 種策略</p><button id="run" class="primary">▶ 執行兩種策略</button><small>一次產生配對結果，不需要分開執行。</small></div></aside>
 <section class="card workspace"><div class="workspace-head"><div><div class="eyebrow">02 / 策略比較</div><h2 id="workspaceTitle">先比較，再追查差異</h2><p id="context">共同初始庫存 · 100 個相同請求 · Nearest vs Emptiest</p></div><div class="result-navigation"><button id="showStudy" hidden>Study 總覽</button><button id="showTrajectory" hidden>Selected Trajectory</button><span id="scopeBadge" class="scope-badge">等待執行</span></div></div><div id="message" role="status" hidden></div><div id="setupNotice" hidden>左側設定已變更；目前仍顯示上一次執行的結果。</div>
 <div id="emptyState"><div class="comparison-flow"><div><span>共同輸入</span><strong id="emptyCount">100 個任務</strong><small>固定初始配置與請求順序</small></div><span class="flow-arrow">→</span><div class="flow-policies"><strong class="nearest">● Nearest</strong><strong class="emptiest">● Emptiest</strong><small>各自執行同一批任務</small></div><span class="flow-arrow">→</span><div><span>一份配對結果</span><strong>直接比較</strong><small>同一任務，兩邊並排</small></div></div><div class="reading-guide"><article><b>01</b><h3>整體差多少？</h3><p>總時間、平均任務時間、搬移次數，以及實際完成數。</p></article><article><b>02</b><h3>差距何時出現？</h3><p>依模式比較各 Target 獨立成本，或兩條 Trajectory 的累積成本與任務差。</p></article><article><b>03</b><h3>這個任務差在哪？</h3><p>選擇個案，先看兩邊的深度、搬移與成本分解，必要時再看 3D。</p></article></div><div class="empty-note">按下「執行兩種策略」，這裡會直接顯示比較結果；不需要再找另一個 run。</div></div>
-<div id="studyOverview" hidden><h3>Study → Trajectory → Task</h3><p id="studyFinding"></p><p class="study-note">主要比較單位是 Seed / Trajectory。下方任務差異只用於診斷，不是獨立重複。</p><div class="task-scroll"><table id="studyTable"></table></div></div><div id="comparisonResults" hidden><section class="overall"><div class="overall-heading"><h3 id="overallLabel">Trajectory 整體差異</h3><p id="overallFinding"></p></div><table id="overallTable"></table></section><div class="charts"><section><div class="chart-heading"><h3 id="costChartTitle">差距如何累積</h3><div class="legend"><span><i class="dot nearest"></i>Nearest</span><span><i class="dot emptiest"></i>Emptiest</span></div></div><div id="cumulativeChart"></div></section><section><div class="chart-heading"><h3 id="deltaChartTitle">每個任務的成本差</h3><small>Emptiest − Nearest</small></div><div id="differenceChart"></div></section></div><section class="task-section"><div class="task-heading"><div><h3><b id="rowHeading">逐任務配對比較</b> <span id="taskCountLabel"></span></h3><p>任務差異用於診斷；主要結論請看整條 Trajectory。兩邊先前狀態可能已不同。</p></div><div class="table-controls"><select id="taskOrder" aria-label="任務排序"><option value="sequence">依請求順序</option><option value="gap">差距最大優先</option></select><input id="taskFilter" placeholder="任務 / 箱號" aria-label="篩選任務"></div></div><div id="taskScroll" class="task-scroll"><table id="taskTable"></table></div></section></div></section>
+<div id="studyOverview" hidden><h3>Study → Trajectory → Task</h3><div id="factorOverview" hidden></div><p id="studyFinding"></p><p class="study-note">主要比較單位是 Seed / Trajectory。下方任務差異只用於診斷，不是獨立重複。</p><div class="task-scroll"><table id="studyTable"></table></div></div><div id="comparisonResults" hidden><section class="overall"><div class="overall-heading"><h3 id="overallLabel">Trajectory 整體差異</h3><p id="overallFinding"></p></div><table id="overallTable"></table></section><div class="charts"><section><div class="chart-heading"><h3 id="costChartTitle">差距如何累積</h3><div class="legend"><span><i class="dot nearest"></i>Nearest</span><span><i class="dot emptiest"></i>Emptiest</span></div></div><div id="cumulativeChart"></div></section><section><div class="chart-heading"><h3 id="deltaChartTitle">每個任務的成本差</h3><small>Emptiest − Nearest</small></div><div id="differenceChart"></div></section></div><section class="task-section"><div class="task-heading"><div><h3><b id="rowHeading">逐任務配對比較</b> <span id="taskCountLabel"></span></h3><p>任務差異用於診斷；主要結論請看整條 Trajectory。兩邊先前狀態可能已不同。</p></div><div class="table-controls"><select id="taskOrder" aria-label="任務排序"><option value="sequence">依請求順序</option><option value="gap">差距最大優先</option></select><input id="taskFilter" placeholder="任務 / 箱號" aria-label="篩選任務"></div></div><div id="taskScroll" class="task-scroll"><table id="taskTable"></table></div></section></div></section>
 <aside class="card details-panel"><div class="details-scroll"><div class="eyebrow">03 / 讀懂一個個案</div><h2 id="detailTitle">任務差異</h2><div id="taskDetail"><div class="detail-empty"><span>↙</span><h3>比較完成後，從一個任務開始</h3><p>預設依順序閱讀；可切換排序來診斷差距最大的個案。你也可以點圖或表格選擇其他任務。</p><p>這裡閱讀的是「第幾個任務為何花這些時間」，不是模擬事件編號。</p></div></div></div></aside>
 </main><footer><span>合成模擬時間 · 相同初始條件的配對比較</span><span id="comparisonScope">同一序列內的任務彼此相關；這批結果不代表一般性的策略優劣</span></footer></div>
 <dialog id="sceneDialog" class="scene-dialog"><div class="dialog-head"><div><h2 id="dialogTitle">任務 3D 檢視</h2><p id="dialogSubtitle"></p></div><button id="closeScene">關閉 ✕</button></div><div id="replayPolicies" class="replay-policies"><button data-replay-policy="nearest_stack_v1" class="nearest">● Nearest</button><button data-replay-policy="emptiest_stack_v1" class="emptiest">● Emptiest</button><span>切換策略仍檢視同一個任務，從任務起點播放。</span></div><div class="scene-toolbar"><label>顯示層數<select id="layer"><option value="4">全部</option><option value="1">底層</option><option value="2">1–2 層</option><option value="3">1–3 層</option></select></label><button id="top">俯視</button><button id="camera">重設視角</button><span id="replayStatus"></span></div><div id="viewport"></div><div id="replayControls" class="replay-controls"><div class="task-navigation"><button id="previousTask">← 上一個任務</button><strong id="replayTaskLabel"></strong><button id="nextTask">下一個任務 →</button></div><div class="replay-caption"><strong id="phase"></strong><span id="clock"></span></div><input id="timeline" type="range" min="0" max="1" value="0" step="1" aria-label="本次任務的播放時間"><div class="playback-actions"><button id="play">▶ 播放本次任務</button><button id="reset">重播本次</button><label>速度<select id="speed"><option value="1">1×</option><option value="10" selected>10×</option><option value="50">50×</option></select></label><span id="custody"></span></div></div></dialog>`;
@@ -46,6 +46,7 @@ let resultMode:Definition['mode']='persistent';
 let independentArtifacts:Partial<Record<Policy,Artifact>>[]=[];
 let displayedDefinition:Definition|undefined;
 let m1ResultUrl='';
+let matrix:any;
 let study:Comparison|undefined, pair:Pair|undefined;
 let runs:Partial<Record<Policy,Run>>={}, taskPairs:TaskPair[]=[], selectedTask:number|undefined;
 let busy=false;
@@ -62,27 +63,33 @@ async function api(path:string,body?:unknown){
 function message(text:string,error=false){$('message').hidden=!text;$('message').textContent=text;$('message').classList.toggle('error',error)}
 async function perform(work:()=>Promise<void>){
   if(busy)return;busy=true;
-  for(const id of ['run','taskCount','workloadSeed','seedCount','target','experimentMode','loadDefinition','openDefinitionResult'])$<HTMLInputElement|HTMLButtonElement>(id).disabled=true;
-  try{await work()}catch(error){message(error instanceof Error?error.message:String(error),true)}finally{busy=false;for(const id of ['run','taskCount','workloadSeed','seedCount','target','experimentMode','loadDefinition','openDefinitionResult'])$<HTMLInputElement|HTMLButtonElement>(id).disabled=false;$('run').textContent='▶ 執行兩種策略'}
+  for(const id of ['run','taskCount','workloadSeed','seedCount','target','experimentMode','caseId','loadDefinition','openDefinitionResult'])$<HTMLInputElement|HTMLButtonElement>(id).disabled=true;
+  try{await work()}catch(error){message(error instanceof Error?error.message:String(error),true)}finally{busy=false;for(const id of ['run','taskCount','workloadSeed','seedCount','target','experimentMode','caseId','loadDefinition','openDefinitionResult'])$<HTMLInputElement|HTMLButtonElement>(id).disabled=false;$('run').textContent='▶ 執行兩種策略';updatePlan()}
 }
 function definition():Definition{
   const mode=$<HTMLSelectElement>('experimentMode').value as Definition['mode'];
   const tasks=Number($<HTMLInputElement>('taskCount').value),seed=Number($<HTMLInputElement>('workloadSeed').value),count=Number($<HTMLInputElement>('seedCount').value);
-  if(mode==='persistent'&&(!Number.isInteger(tasks)||tasks<1||tasks>100||!Number.isSafeInteger(seed)||!Number.isInteger(count)||count<1||count>10||!Number.isSafeInteger(seed+count-1)))throw Error('請輸入 1–100 個任務、整數種子與 1–10 個 seeds。');
-  return {schema:'asrs-experiment-definition-v1',mode,target:mode==='independent'?$<HTMLSelectElement>('target').value:'B00',tasks:mode==='independent'?1:tasks,seeds:mode==='independent'?[]:Array.from({length:count},(_,i)=>seed+i),scenario:'m1-grid27-v1',treatments:[...POLICIES] as Definition['treatments']};
+  if(mode==='persistent'&&(!Number.isInteger(tasks)||tasks<1||tasks>500||!Number.isSafeInteger(seed)||!Number.isInteger(count)||count<1||count>10||!Number.isSafeInteger(seed+count-1)))throw Error('請輸入 1–500 個任務、整數種子與 1–10 個 seeds。');
+  return {schema:'asrs-experiment-definition-v1',mode,target:mode==='independent'?$<HTMLSelectElement>('target').value:'B00',tasks:mode==='independent'?1:tasks,seeds:mode==='independent'?[]:Array.from({length:count},(_,i)=>seed+i),scenario:'m1-grid27-v1',case_id:mode==='persistent'?$<HTMLSelectElement>('caseId').value:'legacy',treatments:[...POLICIES] as Definition['treatments']};
 }
 function updatePlan(){
   const independent=$<HTMLSelectElement>('experimentMode').value==='independent';
+  const caseId=$<HTMLSelectElement>('caseId').value;
+  const bins=independent||caseId==='legacy'?27:caseId==='O50'?18:caseId==='O86'?31:27;
+  $('scenarioLabel').textContent=`初始配置 · ${bins} bins`;
+  $('scenarioDescription').textContent=`3 × 3 stacks · 容量 36 · ${(bins/36*100).toFixed(2)}% occupancy · ${36-bins} 空位 · 1 robot / WS`;
   $('independentSetup').hidden=!independent;$('persistentSetup').hidden=independent;
   $('modeDescription').textContent=independent?'同一初始狀態獨立取箱；送達 Workstation 即完成。':'連續取箱與歸還；庫存與 Robot 狀態持續演化。';
   $('lifecycleDescription').textContent=independent?'取箱 → 工作站 Release 即完成；不歸還、不計最後 Retract。每個 Target / Policy 都重新初始化。':'取箱 → 交付 → 歸還 → 最後收回。任務間不重置；Seed / Trajectory 是主要配對單位。';
   const tasks=$<HTMLInputElement>('taskCount').value,count=$<HTMLInputElement>('seedCount').value,target=$<HTMLSelectElement>('target').value;
-  $('runPlan').textContent=independent?`${target==='all'?'27 個獨立 Target':target} × 2 種策略`:`${tasks} 任務 × ${count} seeds × 2 策略`;
+  $<HTMLInputElement>('taskCount').disabled=caseId==='matrix'||busy;
+  $('runPlan').textContent=!independent&&caseId==='matrix'?`5 scenarios × ${count} seeds × 2 策略（100 / 500 tasks）`:independent?`${target==='all'?'27 個獨立 Target':target} × 2 種策略`:`${tasks} 任務 × ${count} seeds × 2 策略`;
   $('emptyCount').textContent=independent?(target==='all'?'27 個獨立 Target':target):`${tasks} 任務 / Trajectory`;
   if(!displayedDefinition)$('context').textContent=independent?'Independent Retrieval · 每個 Target 都是獨立取箱':'Persistent Tasks · 先比較 Trajectory，再診斷 Task';
   try{$('setupNotice').hidden=!displayedDefinition||JSON.stringify(definition())===JSON.stringify(displayedDefinition)}catch{$('setupNotice').hidden=!displayedDefinition}
 }
 function applyDefinition(value:Definition){
+  $<HTMLSelectElement>('caseId').value=value.case_id??'legacy';
   $<HTMLInputElement|HTMLSelectElement>('experimentMode').value=value.mode;$<HTMLInputElement|HTMLSelectElement>('target').value=value.target;
   $<HTMLInputElement>('taskCount').value=String(value.tasks);$<HTMLInputElement>('workloadSeed').value=String(value.seeds[0]??0);$<HTMLInputElement>('seedCount').value=String(value.seeds.length||1);updatePlan();
 }
@@ -118,7 +125,7 @@ async function loadComparison(value:Comparison,seed?:number){
     return {index,target,nearest,emptiest,delta:finished(nearest)&&finished(emptiest)?emptiest!.cycle_ms!-nearest!.cycle_ms!:null};
   });
   selectedTask=taskPairs[0]?.index;
-  displayedDefinition={schema:'asrs-experiment-definition-v1',mode:'persistent',target:'B00',tasks:value.tasks_per_trajectory,seeds:[...value.seeds],scenario:'m1-grid27-v1',treatments:[...POLICIES] as Definition['treatments']};applyDefinition(displayedDefinition);
+  displayedDefinition={schema:'asrs-experiment-definition-v1',mode:'persistent',target:'B00',tasks:value.tasks_per_trajectory,seeds:[...value.seeds],scenario:'m1-grid27-v1',case_id:(value as any).design?.comparison_plan?.case_id??((next.nearest_stack_v1??next.emptiest_stack_v1)?.specification.design as any)?.case_id??'legacy',treatments:[...POLICIES] as Definition['treatments']};applyDefinition(displayedDefinition);
   $('emptyState').hidden=true;$('comparisonResults').hidden=false;
   $('workspaceTitle').textContent='Selected Trajectory · 策略比較';$('context').textContent=`${value.tasks_per_trajectory} 個相同請求 · workload seed ${chosen.seed} · 每個任務包含取箱與歸還`;
   $('scopeBadge').textContent=chosen.eligible?'配對完成':'比較未完整';$('scopeBadge').classList.toggle('incomplete',!chosen.eligible);
@@ -225,13 +232,16 @@ $('run').onclick=()=>void perform(async()=>{
     if(frozen.target==='all')await loadIndependentEvaluation(await api('/evaluations',{}));
     else{const artifacts:Artifact[]=[];for(const policy of POLICIES)artifacts.push(await api('/trials',{target:frozen.target,policy}));await loadIndependent(artifacts)}
   }else{
-    const result=await api('/s2/comparisons',{seeds:frozen.seeds,tasks:frozen.tasks});await loadComparison(result);
+    matrix=undefined;
+    if(frozen.case_id==='matrix')await loadMatrix(await api('/s2/matrices',{seeds:frozen.seeds}));
+    else{const result=await api('/s2/comparisons',{seeds:frozen.seeds,tasks:frozen.tasks,case_id:frozen.case_id??'legacy'});await loadComparison(result)}
     if(frozen.seeds.length>1)showStudy(true);
   }
   displayedDefinition=frozen;applyDefinition(frozen);
   try{const saved=saveDefinition($<HTMLInputElement>('definitionName').value,frozen,location.pathname+location.search);renderDefinitions();$<HTMLInputElement|HTMLSelectElement>('savedDefinitions').value=saved.id}catch(error){message(`結果已保存；本機設定快照無法保存：${error}`,true)}
 });
-for(const id of ['taskCount','workloadSeed','seedCount','target','experimentMode'])$(id).oninput=updatePlan;
+for(const id of ['taskCount','workloadSeed','seedCount','target','experimentMode','caseId'])$(id).oninput=updatePlan;
+$('caseId').onchange=()=>{const c=$<HTMLSelectElement>('caseId').value;$<HTMLInputElement>('taskCount').value=c==='H500'?'500':'100';updatePlan()};
 $('taskOrder').onchange=renderTasks;$('taskFilter').oninput=renderTasks;
 $('toggleSetup').onclick=()=>document.body.classList.toggle('settings-open');$('toggleDetails').onclick=()=>document.body.classList.toggle('details-open');
 
@@ -240,7 +250,8 @@ async function init(){
   for(const target of Object.values(fixture.config.stacks).flatMap(stack=>stack.bins).sort()){const option=document.createElement('option');option.value=target;option.textContent=target;$('target').append(option)}
   $<HTMLInputElement|HTMLSelectElement>('target').value='B00';updatePlan();try{renderDefinitions()}catch(error){message(String(error),true)}
   const q=new URLSearchParams(location.search),id=q.get('comparison');
-  if(id)await perform(async()=>{await loadComparison(await api('/s2/studies/'+encodeURIComponent(id)),q.has('seed')?Number(q.get('seed')):undefined);if(!q.has('seed')&&study!.pairs.length>1)showStudy(true)});
+  if(q.has('matrix'))await perform(async()=>loadMatrix(await api('/s2/studies/'+encodeURIComponent(q.get('matrix')!)),q.get('case')??undefined,q.has('seed')?Number(q.get('seed')):undefined));
+  else if(id)await perform(async()=>{await loadComparison(await api('/s2/studies/'+encodeURIComponent(id)),q.has('seed')?Number(q.get('seed')):undefined);if(!q.has('seed')&&study!.pairs.length>1)showStudy(true)});
   else if(q.has('targets'))await perform(async()=>loadIndependentEvaluation(await api('/evaluations/'+encodeURIComponent(q.get('targets')!))));
   else if(q.has('retrieval'))await perform(async()=>{
     const ids=[q.get('retrieval')!,...(q.get('peer')?[q.get('peer')!]:[])];
@@ -306,8 +317,10 @@ async function openReplay(policy:Policy){
 for(const button of dialog.querySelectorAll<HTMLButtonElement>('[data-replay-policy]'))button.onclick=()=>void openReplay(button.dataset.replayPolicy as Policy).catch(showReplayError);
 $('previewInitial').onclick=()=>void(async()=>{
   ++replayToken;playing=false;trace=undefined;replayTask=undefined;if(!dialog.open)dialog.showModal();
-  $('replayPolicies').hidden=true;$('replayControls').hidden=true;$('dialogTitle').textContent='共同初始配置';$('dialogSubtitle').textContent='兩種策略都從這個庫存狀態開始。';$('replayStatus').textContent='27 bins · 75% occupancy';
-  const scene=await ensureViewer(fixture.config,fixture.snapshot);scene.selected='';scene.update(fixture.snapshot,fixture.snapshot.robot);$('viewport').style.visibility='visible';
+  const caseId=$<HTMLSelectElement>('caseId').value;
+  const initial=$<HTMLSelectElement>('experimentMode').value==='persistent'&&caseId!=='legacy'&&caseId!=='matrix'?await api('/s2/fixtures/'+encodeURIComponent(caseId)):fixture;
+  $('replayPolicies').hidden=true;$('replayControls').hidden=true;$('dialogTitle').textContent='共同初始配置';$('dialogSubtitle').textContent='兩種策略都從這個庫存狀態開始。';$('replayStatus').textContent=`${Object.values(initial.config.stacks as Config['stacks']).flatMap(s=>s.bins).length} bins`;
+  const scene=await ensureViewer(initial.config,initial.snapshot);scene.selected='';scene.update(initial.snapshot,initial.snapshot.robot);$('viewport').style.visibility='visible';
 })().catch(showReplayError);
 $('layer').onchange=()=>{if(viewer){viewer.cutaway=Number($<HTMLSelectElement>('layer').value);viewer.update(viewer.snapshot,viewer.pose)}};
 $('top').onclick=()=>viewer?.top();$('camera').onclick=()=>viewer?.home();
@@ -341,11 +354,12 @@ function showStudy(show:boolean){
 }
 $('showStudy').onclick=()=>showStudy(true);$('showTrajectory').onclick=()=>showStudy(false);
 function renderStudy(){
+  renderFactors();
   if(!study)return;
   const summary=study.summary;
   $('studyFinding').textContent=`${summary.valid_pairs} / ${summary.planned_pairs} 個有效 Trajectory 配對 · 平均總時間差（Emptiest − Nearest）：${signed(summary.delta_ms.mean)} · 跨 Seed SD：${summary.delta_ms.sd==null?'樣本不足，無法估計':seconds(summary.delta_ms.sd)}`;
   $('studyTable').innerHTML=`<thead><tr><th>Seed</th><th class="nearest">Nearest 總時間</th><th class="emptiest">Emptiest 總時間</th><th>配對差值</th><th>狀態 / 選取</th></tr></thead><tbody>${study.pairs.map(p=>`<tr><td>${p.seed}</td>${POLICIES.map(policy=>`<td>${seconds(p.slots.find(s=>s.policy===policy)?.summary?.completion_ms)}</td>`).join('')}<td>${p.eligible?signed(p.delta_ms):'—'}</td><td><button data-trajectory="${p.seed}">${p.eligible?'查看 Trajectory':'不完整 · 查看原因'}</button>${p.eligible?'':`<small>${escape(p.excluded_reasons.join('；'))}</small>`}</td></tr>`).join('')}</tbody>`;
-  for(const button of $('studyTable').querySelectorAll<HTMLButtonElement>('[data-trajectory]'))button.onclick=()=>void perform(async()=>{await loadComparison(study!,Number(button.dataset.trajectory));showStudy(false)});
+  for(const button of $('studyTable').querySelectorAll<HTMLButtonElement>('[data-trajectory]'))button.onclick=()=>void perform(async()=>{if(matrix){const c=matrix.studies.find((e:any)=>e.study.experiment_id===study!.experiment_id).case_id;await loadMatrix(matrix,c,Number(button.dataset.trajectory))}else{await loadComparison(study!,Number(button.dataset.trajectory));showStudy(false)}});
 }
 function artifactTask(artifact:Artifact,index:number):Task{
   const manifest=artifact.manifest,summary=artifact.summary;
@@ -368,9 +382,9 @@ async function loadIndependent(values:unknown[],targets?:string[],url?:string,re
       if(n.manifest.run_id===e.manifest.run_id||await hash(controls(n))!==await hash(controls(e)))throw Error('獨立取箱的初始狀態、Target 或停止條件不同，不能配對。');
     }
   }
-  resultMode='independent';independentArtifacts=mapped;study=undefined;pair=undefined;runs={};traceCache.clear();closeScene();
+  matrix=undefined;$('factorOverview').hidden=true;resultMode='independent';independentArtifacts=mapped;study=undefined;pair=undefined;runs={};traceCache.clear();closeScene();
   taskPairs=ordered.map((target,index)=>{const nearest=mapped[index].nearest_stack_v1?artifactTask(mapped[index].nearest_stack_v1!,index):undefined,emptiest=mapped[index].emptiest_stack_v1?artifactTask(mapped[index].emptiest_stack_v1!,index):undefined;return {index,target,nearest,emptiest,delta:!excludedTargets.includes(target)&&finished(nearest)&&finished(emptiest)?emptiest!.cycle_ms!-nearest!.cycle_ms!:null}});
-  selectedTask=0;displayedDefinition={schema:'asrs-experiment-definition-v1',mode:'independent',target:ordered.length===1?ordered[0]:'all',tasks:1,seeds:[],scenario:'m1-grid27-v1',treatments:[...POLICIES] as Definition['treatments']};applyDefinition(displayedDefinition);
+  selectedTask=0;displayedDefinition={schema:'asrs-experiment-definition-v1',mode:'independent',target:ordered.length===1?ordered[0]:'all',tasks:1,seeds:[],scenario:'m1-grid27-v1',case_id:'legacy',treatments:[...POLICIES] as Definition['treatments']};applyDefinition(displayedDefinition);
   const first=artifacts[0],peer=artifacts[1];
   m1ResultUrl=url??(first?'/?'+new URLSearchParams({retrieval:first.manifest.run_id,...(peer?{peer:peer.manifest.run_id}:{})}):'/?mode=independent');
   history.replaceState(null,'',m1ResultUrl);
@@ -428,4 +442,21 @@ async function openIndependentReplay(policy:Policy){
   trace=artifact;replayDuration=artifact.summary.stop_t;$<HTMLInputElement>('timeline').max=String(replayDuration);$<HTMLButtonElement>('play').disabled=replayDuration===0;
   $('replayStatus').textContent=artifact.summary.outcome==='completed'?'取箱紀錄 · 工作站 Release 即完成':`中斷紀錄 · ${artifact.summary.outcome} · ${artifact.summary.reason}`;
   $('viewport').style.visibility='visible';paintReplay();
+}
+
+
+async function loadMatrix(value:any,caseId?:string,seed?:number){
+  if(value.schema!=='asrs-s2-matrix-v1')throw Error('Unsupported matrix');
+  const {artifact_digest,...payload}=value;
+  if(await hash(payload)!==artifact_digest)throw Error('Matrix hash mismatch');
+  matrix=value;
+  const entry=value.studies.find((s:any)=>s.case_id===caseId)??value.studies[0];
+  await loadComparison(entry.study,seed);showStudy(seed===undefined);
+  const q=new URLSearchParams({matrix:value.experiment_id,case:entry.case_id});if(seed!==undefined)q.set('seed',String(seed));history.replaceState(null,'','/?'+q);
+  renderFactors();
+}
+function renderFactors(){
+  $('factorOverview').hidden=!matrix;if(!matrix)return;
+  $('factorOverview').innerHTML=`<p>跨 Scenario · ${matrix.summary.valid_pairs} / ${matrix.summary.planned_trajectories/2} 有效配對 · Reference 共用。條件式 95% seed-block bootstrap CI；非全因子研究。</p><table><thead><tr><th>Case</th><th>Δ / request</th><th>95% CI / request</th><th>n</th><th>Δ − Reference / request</th><th>95% CI · contrast n</th></tr></thead><tbody>${matrix.studies.map((entry:any)=>{const c=entry.case_id,e=matrix.analysis.per_request_ms[c],s=matrix.analysis.sensitivity[c];return `<tr><td><button data-case="${escape(c)}">${escape(c)}</button></td><td>${signed(e.mean)}</td><td>${e.ci95?e.ci95.map((v:number)=>signed(v)).join(' … '):'樣本不足'}</td><td>${e.n}</td><td>${s?signed(s.mean/(c==='H500'?1:entry.study.tasks_per_trajectory)):'共同對照'}</td><td>${s?(s.ci95?s.ci95.map((v:number)=>signed(v/(c==='H500'?1:entry.study.tasks_per_trajectory))).join(' … '):'樣本不足')+` · n=${s.n}`:'—'}</td></tr>`}).join('')}</tbody></table>`;
+  for(const b of $('factorOverview').querySelectorAll<HTMLButtonElement>('[data-case]'))b.onclick=()=>void perform(async()=>loadMatrix(matrix,b.dataset.case));
 }

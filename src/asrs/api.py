@@ -94,7 +94,7 @@ def get_evaluation(experiment_id:str):
 class S2Request(BaseModel):
     model_config = ConfigDict(extra='forbid')
     seed: int = 0
-    tasks: int = Field(default=100, ge=1, le=100)
+    tasks: int = Field(default=100, ge=1, le=500)
     policy: Literal['nearest_stack_v1', 'emptiest_stack_v1'] = 'nearest_stack_v1'
 
 
@@ -103,7 +103,7 @@ def s2_trajectory(request: S2Request):
     from .s2 import make_spec, run_trajectory, save_result
     with execution():
         try:
-            result = run_trajectory(make_spec(request.seed, request.policy, tasks=request.tasks))
+            result = run_trajectory(make_spec(request.seed, request.policy, tasks=request.tasks, horizon=100_000_000))
             save_result(result, artifact_root())
             return result
         except ArtifactError as error:
@@ -151,7 +151,8 @@ def s2_study_result(experiment_id: str):
 class S2ComparisonRequest(BaseModel):
     model_config = ConfigDict(extra='forbid')
     seeds: list[int] = Field(default_factory=lambda: [0], min_length=1, max_length=10)
-    tasks: int = Field(default=100, ge=1, le=100)
+    tasks: int = Field(default=100, ge=1, le=500)
+    case_id: Literal['legacy','O50','Reference','O86','Skew','H500'] = 'legacy'
 
 
 @app.post('/api/s2/comparisons')
@@ -163,6 +164,41 @@ def s2_comparison(request: S2ComparisonRequest):
         raise HTTPException(422, 'seeds must be unique')
     with execution():
         try:
-            return evaluate_s2(artifact_root(), seeds=seeds, tasks=request.tasks)
+            inputs = {}
+            if request.case_id != 'legacy':
+                from .study_design import resolve_case
+                designs = {s:resolve_case(request.case_id,s,request.tasks) for s in seeds}
+                inputs = {'scenario':designs[seeds[0]]['scenario'],
+                          'workloads':{s:d['workload'] for s,d in designs.items()},
+                          'provenance':{s:d['provenance'] for s,d in designs.items()},
+                          'plan':{'treatments':['nearest_stack_v1','emptiest_stack_v1'], 'case_id':request.case_id}}
+            return evaluate_s2(artifact_root(), seeds=seeds, tasks=request.tasks, **inputs)
         except ArtifactError as error:
             raise HTTPException(500, {'outcome': 'artifact_error', 'reason': str(error)}) from error
+
+
+class MatrixRequest(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    seeds: list[int] = Field(default_factory=lambda:list(range(10)), min_length=1, max_length=10)
+
+
+@app.post('/api/s2/matrices')
+def s2_matrix(request: MatrixRequest):
+    from .s2_study import evaluate_matrix
+    if len(set(request.seeds)) != len(request.seeds):
+        raise HTTPException(422, 'seeds must be unique')
+    with execution():
+        try:
+            return evaluate_matrix(artifact_root(), seeds=request.seeds)
+        except ArtifactError as error:
+            raise HTTPException(422, str(error)) from error
+
+
+@app.get('/api/s2/fixtures/{case_id}')
+def s2_fixture(case_id: str):
+    from .study_design import resolve_case
+    try:
+        config = fixture() if case_id == 'legacy' else resolve_case(case_id,0)['scenario']
+        return {'config':config, 'snapshot':World(config).snapshot()}
+    except ArtifactError as error:
+        raise HTTPException(422,str(error)) from error

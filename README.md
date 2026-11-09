@@ -7,7 +7,7 @@ A personal lab for comparing synthetic top-access retrieval policies. Python/sal
 The current **Experiment Workbench MVP** has two modes in the same blue three-column interface:
 
 - **Independent Retrieval:** choose a Bin or all 27 Targets. Each policy starts from a fresh World and finishes at workstation Release; no return or final retract.
-- **Persistent Tasks:** choose 1–100 requests and 1–10 consecutive Seeds. Each policy follows the same ordered workload per Seed, including return and final retract; inventory evolves between tasks.
+- **Persistent Tasks:** choose 1–500 requests and 1–10 consecutive Seeds. Each policy follows the same ordered workload per Seed, including return and final retract; inventory evolves between tasks.
 
 Both modes compare Nearest and Emptiest together, with results first and 3D loaded only on demand. These controls are the current MVP, not the long-term Workbench boundary or a claim of completed Phase A. [Current behavior and limits](docs/COMPARISON_WORKSPACE.md).
 
@@ -81,3 +81,9 @@ uv run asrs --evaluate --reverse
 Fixed 3×3×4 synthetic grid, 27 bins, one robot and edge WS. M1 independent trials end at WS Release. S2 continues with return-to-source and final retract across persistent tasks. Synthetic metrics do not establish hardware throughput. Service-time models, alternative return strategies, multiple robots, layout editing and scenario sweeps remain future research.
 
 Original model and visual geometry; no former-employer code, confidential material, customer data or commercial CAD/performance constants. These deterministic fixture results do not establish hardware timing or a general policy ranking.
+
+## Controlled S2.5 study
+
+The existing Workbench offers O50 / Reference / O86 / Skew / H500 and a five-case matrix. Case choices resolve balanced 18/27/31-bin fixtures, uniform or fixed-bin 80% hotspot demand, and 100/500-task horizons. The original S2 fixture remains a separate option. Matrix runs reuse the paired S2 evaluator with explicit saved scenarios, resolved workloads and a comparison plan; no separate simulation or experiment page is introduced.
+
+Run the approved 100-trajectory matrix with `.venv/bin/asrs --s25 --output artifacts/s25`. Each case/seed shares the same 500 random draws, stored exactly as integer numerators over 2^53, with policy-independent resolved requests. Seed-block bootstrap uses 20,000 common resamples (seed 20261109); H500 sensitivity uses per-request cost. The matrix verifies every run by deterministic replay and checks all 20 Reference/H500 task-100 prefixes. Open `/?matrix=<experiment_id>` with the API artifact root pointing at that output directory. Native child runs and indices must travel together; replay also requires the recorded source/dependency identity.
