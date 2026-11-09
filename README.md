@@ -1,18 +1,20 @@
 # Cube-ASRS Decision Lab
 
-A personal, clean-room lab for inspecting synthetic top-access retrieval and comparing relocation policies. Real Python/salabim trials drive a TypeScript/Three.js workspace, immutable replay and 27-target paired evaluation.
+A personal lab for comparing synthetic top-access retrieval policies. Python/salabim runs the simulation; the TypeScript interface compares Nearest and Emptiest on the same ordered workload.
 
-**Status:** M1 A/B/C are integrated; S2 persistent retrieval/return, compact deterministic results, the first 100-task × 10-seed study and task-aware verified replay are implemented for review. [S2 results and evidence](evidence/S2_RESULTS.md) report 20 completed trajectories /10 valid pairs. [S2 contract and roadmap](docs/S2_ARCHITECTURE_CONTRACT.md); [tracking #4](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/issues/4), deliveries #15–#17. [Implementation PR #18](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/pull/18) is ready for review. Next: [S2.5 controlled robustness research #19](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/issues/19), planning only before S3/S4. Owner acceptance and Merge remain separate; M1 tracking [#3](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/issues/3) stays open.
+## Unified experiment workspace
 
-## Start the review workspace
+One comparison runs **Nearest and Emptiest against the same ordered workload**, starting from identical inventory. The original blue three-column layout now puts paired results first: overall cost, two shared charts, a per-request comparison table, and the selected task's cost breakdown. The desktop workspace fits the viewport; 3D loads only when explicitly opened. [Interface scope](docs/COMPARISON_WORKSPACE.md).
 
-Requirements: Python 3.12+, uv, Node 22.12+ (validated on Python 3.12.3 / Node 24.21.0). Use `main` for the integrated M1 baseline.
+## Start the workspace
+
+Requirements: Python 3.12+, uv, Node 22.12+ (validated on Python 3.12.3 / Node 24.21.0).
 
 ```bash
 ./scripts/start-review.sh
 ```
 
-Open [localhost:5173](http://localhost:5173). This starts the local backend at port 8000 and Vite at 5173; Ctrl-C stops the backend started by this script. To run them separately, use two terminals:
+Open the [ASRS Research Lab](http://localhost:5173). This starts the local backend at port 8000 and Vite at 5173; Ctrl-C stops the backend started by this script. To run them separately, use two terminals:
 
 ```bash
 uv sync --locked --extra dev --extra web
@@ -24,29 +26,19 @@ npm ci --prefix web
 npm run dev --prefix web
 ```
 
-If this repository runs on another computer, forward **5173** to your browser machine; Vite proxies `/api` to the backend on that host. Both servers bind loopback.
+For remote access, open `http://<server-ip>:5173` from your browser. Vite listens on all network interfaces and proxies `/api` to the local backend, so only port **5173** needs to be reachable. The backend stays on loopback. SSH forwarding of port 5173 also works.
 
-## Review flow
+## Run and read a comparison
 
-1. Choose **Top view**, set **Show layers → 1 · bottom**, then click **B00** in the real 3D scene. The target selector is also keyboard accessible. Orbit/zoom/pan and Reset camera are available.
-2. Select **Nearest Stack → Run Trial**. Observe the recorded robot/gripper/blockers and WS delivery. B00 completes in **55.0 synthetic seconds**. Read decision candidates and custody on the right.
-3. Use Pause / timeline / Seq arrows at Grip, RaiseLoaded and Release; Reset Replay keeps the same run. Change to **Emptiest Stack → Run Trial**: fresh world, new run, **67.0 seconds** for B00.
-4. **Compare All 27 Targets** executes 54 fresh trials. Scroll the right panel to depth groups and the per-target table. Open either policy's time button to replay that exact stored run, then **Return to comparison results**.
-5. Try **Random Target**; resolved ID, seed and draw index are recorded. **Select in initial scene** returns to selection without running or mutating old artifacts.
-6. Import `evidence/partial-mid-raise.json` through **Open an existing artifact → Import run JSON**. Seek to 3.5 s: B03 remains on the robot, WS empty. Corrupt evidence is rejected.
+1. Set the shared task count (1–100) and workload seed. Click **執行兩種策略** once; both algorithms run automatically using the existing paired S2 evaluator.
+2. Read total time, mean per task, blocker relocations and completion counts side by side. The headline describes this workload only.
+3. Compare both cumulative time curves and the per-task delta chart. The table pairs both algorithms for each request; it starts with the largest cost difference. Sort chronologically or filter by task/bin.
+4. Select a row to compare actual start depth, source, blocker relocations and retrieval/return/movement costs. Open either policy's **本次 3D** only if needed. Replay covers just this task and stops at its end; switching policy keeps the same task.
+5. Reopen using the result URL or the saved comparison ID under **重開已保存的比較**. Old `/m1.html` and `/s2.html` links redirect to the single workspace. M1 remains available through the existing API/CLI; the main UI focuses on paired persistent-task comparison.
 
-For a preserved completed evaluation, unpack its real artifacts and open the index:
+Each task includes retrieval, delivery, return to its source and final retract. Inventory evolves between tasks. A 100-task sequence is one trajectory per policy, not 100 independent statistical replicates. Incomplete results show completion counts and cannot produce an overall winner. Historical multi-seed S2 studies can be reopened one seed at a time.
 
-```bash
-mkdir -p artifacts
-tar -xzf evidence/evaluation54-runs.tar.gz -C artifacts
-```
-
-[Open saved evaluation](http://localhost:5173/?experiment=c36b9cd9-36dc-477b-92bc-e4e26c579399). New runs always have new IDs; normalized evidence is reproducible.
-
-## S2 persistent research
-
-Open [S2 workspace](http://localhost:5173/s2.html) from the M1 header. Run a trajectory or **Run paired study · 100 × 10**. Both policies share the same saved sequence per seed; inventory persists, and targets return to their source at task start. Select either policy in a seed row to verify its backend re-simulation and inspect tasks, return custody, inventory and cost trends. Digest/version mismatches are explicitly unverified and cannot animate.
+## Saved S2 results and existing CLI
 
 Restore the included compact research records before starting the bridge to inspect the preserved study:
 
@@ -64,15 +56,16 @@ uv run asrs --s2-study
 uv run asrs --replay-s2 RUN_ID
 ```
 
-## Verification and evidence
+## Checks
 
 ```bash
-uv run pytest -q
+uv run pytest tests/test_api.py tests/test_s2_study.py -q
 npm run build --prefix web
-cd web
-npx playwright install chromium
-npm test
+# One browser workflow: paired results, selected-task replay, saved results and viewport fit.
+npm test --prefix web
 ```
+
+Install Chromium once with `cd web && npx playwright install chromium` if needed. The browser check starts its own local backend and frontend and writes output under ignored `web/test-results/`.
 
 Headless commands (repository root):
 
@@ -83,7 +76,7 @@ uv run asrs --evaluate
 uv run asrs --evaluate --reverse
 ```
 
-- [Engineering handoff](docs/M1_IMPLEMENTATION_HANDOFF.md): checkpoints, acceptance evidence and limits.
+- [M1 runtime handoff](docs/M1_IMPLEMENTATION_HANDOFF.md): headless usage, runtime boundaries and recorded reports.
 - [A evidence](evidence/A_RESULTS.md), [B evidence](evidence/B_RESULTS.md), [C evidence](evidence/C_RESULTS.md): actual traces, tests, screenshots and comparison results.
 - [Technical specification](docs/TOP_ACCESS_ARCHITECTURE_PROPOSAL_V0.md) and [artifact contract](docs/RUN_ARTIFACT_V1.md).
 - [Dependency notices](docs/DEPENDENCIES.md); exact dependency resolutions in both lockfiles.

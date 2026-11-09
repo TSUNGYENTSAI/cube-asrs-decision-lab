@@ -56,9 +56,19 @@ def test_s2_api_compact_replay_and_busy(tmp_path, monkeypatch):
     assert check['trace']['manifest']['schema'] == 'asrs-s2-trace-v1'
     assert client.get('/api/s2/runs/'+result['run_id']).json() == result
     assert client.post('/api/s2/trajectories',json={'tasks':0}).status_code == 422
+    comparison = client.post('/api/s2/comparisons', json={'seed':7,'tasks':3})
+    assert comparison.status_code == 200
+    pair = comparison.json()['pairs'][0]
+    assert pair['seed'] == 7 and pair['eligible']
+    assert len(comparison.json()['pairs']) == 1 and len(pair['slots']) == 2
+    results = [client.get('/api/s2/runs/'+slot['run_id']).json() for slot in pair['slots']]
+    assert results[0]['specification']['workload'] == results[1]['specification']['workload']
+    assert all(len(run['tasks']) == 3 for run in results)
+    assert client.post('/api/s2/comparisons',json={'tasks':101}).status_code == 422
     assert client.get('/api/s2/runs/nope').status_code == 404
     execution_lock.acquire()
     try:
         assert client.post('/api/s2/runs/'+result['run_id']+'/replay').status_code == 409
+        assert client.post('/api/s2/comparisons',json={'tasks':3}).status_code == 409
     finally:
         execution_lock.release()

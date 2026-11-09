@@ -146,3 +146,20 @@ def s2_study_result(experiment_id: str):
         return read_study(experiment_id, artifact_root())
     except ArtifactError as error:
         raise HTTPException(404, str(error)) from error
+
+
+class S2ComparisonRequest(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    seed: int = 0
+    tasks: int = Field(default=100, ge=1, le=100)
+
+
+@app.post('/api/s2/comparisons')
+def s2_comparison(request: S2ComparisonRequest):
+    """One workload, both policies; use the existing paired evaluator."""
+    from .s2_study import evaluate_s2
+    with execution():
+        try:
+            return evaluate_s2(artifact_root(), seeds=[request.seed], tasks=request.tasks)
+        except ArtifactError as error:
+            raise HTTPException(500, {'outcome': 'artifact_error', 'reason': str(error)}) from error
