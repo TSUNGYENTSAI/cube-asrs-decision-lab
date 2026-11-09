@@ -1,6 +1,6 @@
 # M1 Engineering Handoff
 
-**Status (2026-11-09):** A/B/C are integrated into `main` through merged corrective PR #12 (`91d2981`), preserving the runtime tree from `acc2f9a1`. [Re-run verification and frontend evidence](../evidence/MAIN_INTEGRATION.md). Owner acceptance remains separate from Merge. Owner agreed to continue S2; the next review deliverable is the [S2 coupling inventory, refactor boundaries and experiment contract](S2_ARCHITECTURE_CONTRACT.md). S2 is proposed and not yet implemented.
+**Status (2026-11-09):** A/B/C are integrated into `main` through merged corrective PR #12 (`91d2981`), preserving the runtime tree from `acc2f9a1`. [Re-run verification and frontend evidence](../evidence/MAIN_INTEGRATION.md). Owner acceptance remains separate from Merge. Owner agreed to continue S2; the next review deliverable is the [S2 coupling inventory, refactor boundaries and experiment contract](S2_ARCHITECTURE_CONTRACT.md). The revised S2 plan specifies 100 tasks × 10 seeds, fixed return-to-source and deterministic re-simulation replay from compact durable results; S3/S4/DOE are incremental research directions. Current work updates the plan and [S2 tracking #4](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/issues/4) with delivery Issues #15–#17 only; S2 is not implemented.
 
 ## Checkpoints
 

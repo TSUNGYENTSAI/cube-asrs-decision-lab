@@ -2,7 +2,7 @@
 
 A personal, clean-room lab for inspecting synthetic top-access retrieval and comparing relocation policies. Real Python/salabim trials drive a TypeScript/Three.js workspace, immutable replay and 27-target paired evaluation.
 
-**Status:** A/B/C are integrated into `main` through merged PR #12 (`91d2981`). Independent review and owner acceptance remain separate; tracking [#3](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/issues/3) stays open. [Integration evidence](evidence/MAIN_INTEGRATION.md) preserves the verified M1 baseline. The next delivery is the [S2 architecture review and experiment contract](docs/S2_ARCHITECTURE_CONTRACT.md), a proposed design for persistent retrieval/return trajectories; S2 runtime is not implemented yet.
+**Status:** A/B/C are integrated into `main` through merged PR #12 (`91d2981`). Independent review and owner acceptance remain separate; tracking [#3](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/issues/3) stays open. [Integration evidence](evidence/MAIN_INTEGRATION.md) preserves the verified M1 baseline. The next delivery is the [S2 architecture review and experiment contract](docs/S2_ARCHITECTURE_CONTRACT.md), a plan for 100 tasks × 10 seeds × 2 relocation policies with fixed return-to-source, compact durable results and verified deterministic re-simulation replay. Its roadmap continues with S3 return strategy, S4 controlled scenario variation and interaction/DOE studies. Follow [S2 tracking #4](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/issues/4) for the three delivery Issues. S2 runtime is not implemented yet.
 
 ## Start the review workspace
 
