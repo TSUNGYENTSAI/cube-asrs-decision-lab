@@ -62,3 +62,12 @@ test('seeded random selection and visible busy/error behavior',async({page})=>{
   const response=page.waitForResponse(r=>r.url().endsWith('/api/trials'));await page.locator('#run').click();const a=await(await response).json();expect(a.manifest.target).toBe(target);expect(a.manifest.selection.resolved_target).toBe(target);
   await expect(page.locator('#message')).toContainText('Recorded run ready');await page.locator('#reset').click();await page.route('**/api/trials',async route=>{await new Promise(r=>setTimeout(r,200));await route.fulfill({status:409,body:'busy'})});await page.locator('#run').click();await expect(page.locator('#run')).toBeDisabled();await expect(page.locator('#message')).toContainText('409');await expect(page.locator('#run')).toBeEnabled();
 });
+
+test('artifact verification works without secure-context Web Crypto',async({page})=>{
+  await page.addInitScript(()=>Object.defineProperty(globalThis.crypto,'subtle',{value:undefined}));
+  await page.goto('/');await expect(page.locator('#message')).toContainText('Ready');
+  await importArtifact(page,read('partial-mid-raise'));
+  await expect(page.locator('#message')).toContainText('Partial / terminal');
+  await seek(page,3500);
+  expect((await state(page)).snapshot.robot.cargo).toBe('B03');
+});
