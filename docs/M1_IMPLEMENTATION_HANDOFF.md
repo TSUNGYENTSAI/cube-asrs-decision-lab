@@ -1,28 +1,28 @@
 # M1 Engineering Handoff
 
-**Status (2026-11-07):** implementation self-checks passed; independent review and owner acceptance remain pending. PR #1 architecture and PR #2 UX are merged. Owner authorizes stacked A → B → C without waiting for intermediate merges; never auto-merge. Integrated review branch: `impl/m1-c-evaluation`.
+**Status (2026-11-09):** the existing A/B/C implementation is integrated on `fix/m1-abc-main-integration`, based on `main` at `890a6fed`, with no runtime changes from `acc2f9a1`. PR #8 merged A into `main`; #9 merged B into A's branch and #10 merged C into B's branch, so those PR merge states did not bring B/C into `main`. The corrective PR targets `main`; owner acceptance and Merge remain pending. [Re-run verification and frontend evidence](../evidence/MAIN_INTEGRATION.md).
 
 ## Checkpoints
 
-| Delivery | Issue / Draft PR | Implemented | Remaining |
+| Delivery | Issue / delivery PR | Implemented | Remaining |
 | --- | --- | --- | --- |
 | A | [#5](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/issues/5) / [#8](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/pull/8), `f6c57e0` | Domain/claims, salabim phases, exact policies, immutable evidence, C1–C6 tests and real B00 ledger | Reviewer verification and owner acceptance |
 | B | [#6](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/issues/6) / [#9](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/pull/9), `ad37c5a` | Real Three.js picking/robot/gripper/WS, local bridge, same-run replay, C8 and single-trial C9 browser checks | Visual/UX review and owner acceptance |
 | C | [#7](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/issues/7) / [#10](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/pull/10), `af01df4` | 54-run evaluation, valid-pair/depth summaries, Results → exact Replay, failure accounting, C7/integrated C9 checks | Reviewer verification and owner acceptance |
 
-No known failing checks remain in the final verified checkpoint. This is an implementation handoff, not M1 acceptance. Tracking [#3](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/issues/3) remains open.
+Integration verification passed: 43 Python tests, 7 Chromium workflows and the production frontend build. No known failing checks remain in this verified tree. This is an implementation handoff, not M1 acceptance. Tracking [#3](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/issues/3) remains open.
 
 ## Start and review
 
 From repository root: `./scripts/start-review.sh`, then open [localhost:5173](http://localhost:5173). Separate terminals: `uv run uvicorn asrs.api:app --host 127.0.0.1 --port 8000` and `npm run dev --prefix web` after locked installs. Full setup and saved-evaluation restoration: [README](../README.md).
 
-Tomorrow: Top view → cutaway layer 1 → click B00 → Nearest Run (55 s) → inspect/seek/reset → Emptiest Run (67 s) → Compare All → open either policy run from a row → Return to comparison. Try Random Target and import the saved partial run. Setup edits never rewrite the captured run. On a remote development host, forward port 5173.
+Review: Top view → cutaway layer 1 → click B00 → Nearest Run (55 s) → inspect/seek/reset → Emptiest Run (67 s) → Compare All → open either policy run from a row → Return to comparison. Try Random Target and import the saved partial run. Setup edits never rewrite the captured run. On a remote development host, forward port 5173.
 
 ## Actual verification
 
 - Python: `uv run pytest -q` — **43 passed**, including C1–C7, bridge equivalence, corrupted evidence, malformed input and injected failures.
-- Frontend: `npm run build --prefix web` — TypeScript/Vite passed; advisory bundle size warning (~529 kB / 135 kB gzip).
-- Browser: `npm test --prefix web` — **6 Chromium workflows passed**, actual WebGL rendering, all 27 ray picks, boundary/partial playback, unchanged evidence, seeded/busy flow, real 54 runs and row-to-replay.
+- Frontend: `npm run build --prefix web` — TypeScript/Vite passed; advisory bundle size warning (~533 kB / 137 kB gzip).
+- Browser: `npm test --prefix web` — **7 Chromium workflows passed**, actual WebGL rendering, all 27 ray picks, boundary/partial playback, unchanged evidence, seeded/busy flow, real 54 runs and row-to-replay.
 - A: [ledger and typed success/partial/failure artifacts](../evidence/A_RESULTS.md). B: [browser/custody evidence](../evidence/B_RESULTS.md). C: [27-pair/depth result table, complete artifact bundle and failure denominator evidence](../evidence/C_RESULTS.md).
 
 B includes a focused A storage correction: directory/tempfile failures become typed artifact errors. C includes a focused A malformed-fixture correction and a rehashed broken-phase regression check. Neither changes policy, timing or custody semantics.
