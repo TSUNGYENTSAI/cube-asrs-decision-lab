@@ -5,7 +5,7 @@ import type {Config,Snapshot,Pose} from './evidence';
 function label(text:string,color='#365171') {
   const c=document.createElement('canvas');c.width=128;c.height=48;
   const ctx=c.getContext('2d')!;ctx.fillStyle='rgba(255,255,255,0.94)';ctx.fillRect(0,0,128,48);ctx.fillStyle=color;ctx.font='bold 28px system-ui';ctx.textAlign='center';ctx.fillText(text,64,34);
-  const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false}));sprite.scale.set(.58,.22,1);sprite.renderOrder=5;return sprite;
+  const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false,transparent:true,opacity:0.4}));sprite.scale.set(.58,.22,1);sprite.renderOrder=5;return sprite;
 }
 export class Viewer {
   scene=new THREE.Scene(); camera=new THREE.PerspectiveCamera(40,1,.1,100); renderer:THREE.WebGLRenderer; controls:OrbitControls;
