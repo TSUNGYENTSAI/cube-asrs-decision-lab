@@ -88,3 +88,61 @@ def get_evaluation(experiment_id:str):
         return read_experiment(experiment_id,artifact_root())
     except ArtifactError as error:
         raise HTTPException(404,str(error)) from error
+
+
+# S2 bridge: compact durable records, backend-only deterministic re-simulation.
+class S2Request(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    seed: int = 0
+    tasks: int = Field(default=100, ge=1, le=100)
+    policy: Literal['nearest_stack_v1', 'emptiest_stack_v1'] = 'nearest_stack_v1'
+
+
+@app.post('/api/s2/trajectories')
+def s2_trajectory(request: S2Request):
+    from .s2 import make_spec, run_trajectory, save_result
+    with execution():
+        try:
+            result = run_trajectory(make_spec(request.seed, request.policy, tasks=request.tasks))
+            save_result(result, artifact_root())
+            return result
+        except ArtifactError as error:
+            raise HTTPException(500, {'outcome': 'artifact_error', 'reason': str(error)}) from error
+
+
+@app.get('/api/s2/runs/{run_id}')
+def s2_result(run_id: str):
+    from .s2 import read_result
+    try:
+        return read_result(run_id, artifact_root())
+    except ArtifactError as error:
+        raise HTTPException(404, str(error)) from error
+
+
+@app.post('/api/s2/runs/{run_id}/replay')
+def s2_replay(run_id: str):
+    from .s2 import read_result, replay
+    with execution():
+        try:
+            return replay(read_result(run_id, artifact_root()))
+        except ArtifactError as error:
+            raise HTTPException(422, str(error)) from error
+
+
+@app.post('/api/s2/studies')
+def s2_study():
+    from .s2_study import evaluate_s2
+    with execution():
+        try:
+            return evaluate_s2(artifact_root())
+        except ArtifactError as error:
+            raise HTTPException(500, {'outcome': 'artifact_error', 'reason': str(error)}) from error
+
+
+@app.get('/api/s2/studies/{experiment_id}')
+def s2_study_result(experiment_id: str):
+    from .s2_study import read_study
+    try:
+        return read_study(experiment_id, artifact_root())
+    except ArtifactError as error:
+        raise HTTPException(404, str(error)) from error

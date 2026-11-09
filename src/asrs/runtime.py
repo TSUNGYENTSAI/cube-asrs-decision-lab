@@ -12,7 +12,7 @@ class StopRun(Exception):
 
 class Executor(sim.Component):
     def setup(self, *, world, record, sequence, started, horizon, wall_budget,
-              intervals=None, phase_done=None, stop_at_ws=False, action=None):
+              intervals=None, phase_done=None, stop_at_ws=False, action=None, check_wall_after=True):
         self.world, self.config, self.record, self.sequence = world, world.config, record, sequence
         self.started, self.horizon, self.wall_budget = started, horizon, wall_budget
         self.intervals, self.phase_done, self.stop_at_ws = intervals, phase_done, stop_at_ws
@@ -21,6 +21,7 @@ class Executor(sim.Component):
         self.source = None
         self.last_interval = None
         self.action = action
+        self.check_wall_after = check_wall_after
 
     def now(self):
         return int(self.env.now())
@@ -73,10 +74,10 @@ class Executor(sim.Component):
             world.terminal = 'completed'
         interval['actual_end'] = now()
         interval['end_seq'] = self.sequence()
-        record('phase_complete', pre, phase_id=interval['id'], operation=op)
         if self.phase_done:
             self.phase_done(interval)
-        if time.monotonic() - started >= wall_budget and world.terminal != 'completed':
+        record('phase_complete', pre, phase_id=interval['id'], operation=op)
+        if self.check_wall_after and time.monotonic() - started >= wall_budget and world.terminal != 'completed':
             raise StopRun('timed_out', 'wall_budget')
 
     def move(self, xy, purpose, bin_id, op, dest):
