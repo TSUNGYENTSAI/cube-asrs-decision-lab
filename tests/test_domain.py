@@ -171,3 +171,18 @@ def test_dock_route_only_via_access_edge():
         if i['phase']=='MoveXY':
             assert sum(abs(x-y) for x,y in zip(i['from']['xy'],i['to']['xy']))==1
             if i['to']['xy']==[1,-1]: assert i['from']['xy']==[1,0]
+
+
+def test_malformed_fixture_is_invalid_input_not_default_or_model_error():
+    assert run_trial(config={})['summary']['outcome']=='invalid_input'
+    c=fixture();del c['timing']['grip']
+    assert run_trial(config=c)['summary']['outcome']=='invalid_input'
+
+
+def test_rehashed_broken_phase_evidence_is_rejected():
+    from asrs.runner import normalized_digest
+    a=run_trial();a['intervals'][1]['from']['grip_z']=99
+    a['evidence_digest']=normalized_digest(a)
+    a['artifact_digest']=digest({k:v for k,v in a.items() if k!='artifact_digest'})
+    with pytest.raises(ArtifactError,match='pose_continuity'):
+        validate_artifact(a)

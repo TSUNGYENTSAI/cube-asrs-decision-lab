@@ -69,3 +69,22 @@ def get_run(run_id: str):
         return read_run(run_id,artifact_root())
     except ArtifactError as error:
         raise HTTPException(404,str(error)) from error
+
+
+@app.post('/api/evaluations')
+def evaluation():
+    from .evaluation import evaluate
+    with execution():
+        try:
+            return evaluate(artifact_root())
+        except ArtifactError as error:
+            raise HTTPException(500, {'outcome':'artifact_error','reason':str(error)}) from error
+
+
+@app.get('/api/evaluations/{experiment_id}')
+def get_evaluation(experiment_id:str):
+    from .evaluation import read_experiment
+    try:
+        return read_experiment(experiment_id,artifact_root())
+    except ArtifactError as error:
+        raise HTTPException(404,str(error)) from error

@@ -1,3 +1,4 @@
+import {sha256} from '@noble/hashes/sha2.js';
 export type Pose = {xy:number[],grip_z:number};
 export type Interval = {id:string,phase:string,purpose:string,bin:string,source:string,destination:string|null,start:number,due:number,actual_end:number|null,start_seq:number,end_seq:number|null,from:Pose,to:Pose,attached_bin:string|null,loaded:boolean};
 export type Snapshot = {stacks:Record<string,string[]>,robot:Pose & {cargo:string|null},ws:string|null,active:Interval|null,claims:Record<string,unknown>,locks:Record<string,string>,revision:number,terminal:string|null};
@@ -10,7 +11,7 @@ function canonical(v:unknown):string {
   if (v!==null && typeof v==='object') return '{'+Object.entries(v).sort(([a],[b])=>a<b?-1:a>b?1:0).map(([k,x])=>JSON.stringify(k)+':'+canonical(x)).join(',')+'}';
   return JSON.stringify(v).replace(/[\u007f-\uffff]/g, c=>'\\u'+c.charCodeAt(0).toString(16).padStart(4,'0'));
 }
-async function hash(v:unknown) {return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(canonical(v))))).map(b=>b.toString(16).padStart(2,'0')).join('');}
+async function hash(v:unknown) {return Array.from(sha256(new TextEncoder().encode(canonical(v)))).map(b=>b.toString(16).padStart(2,'0')).join('');}
 export async function validateArtifact(value:unknown):Promise<Artifact> {
   const a=value as Artifact;
   if (a?.manifest?.schema!=='asrs-run-v1') throw Error('Unsupported artifact schema');

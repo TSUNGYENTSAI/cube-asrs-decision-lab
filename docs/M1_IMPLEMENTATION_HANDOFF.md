@@ -1,25 +1,41 @@
 # M1 Engineering Handoff
 
-**Status:** Phase 0 review package. A/B/C are drafts, not created GitHub Issues. M1 scope/defaults have owner Go; design merge and runtime acceptance remain separate gates.
+**Status (2026-11-07):** implementation self-checks passed; independent review and owner acceptance remain pending. PR #1 architecture and PR #2 UX are merged. Owner authorizes stacked A → B → C without waiting for intermediate merges; never auto-merge. Integrated review branch: `impl/m1-c-evaluation`.
 
-**Technical authority:** [M1 architecture](TOP_ACCESS_ARCHITECTURE_PROPOSAL_V0.md), especially §§2–9. These drafts allocate the approved requirements; they do not introduce another model. [Tracking Issue #3](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/issues/3) tracks the complete milestone.
+## Checkpoints
 
-## Review and execution gates
+| Delivery | Issue / Draft PR | Implemented | Remaining |
+| --- | --- | --- | --- |
+| A | [#5](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/issues/5) / [#8](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/pull/8), `f6c57e0` | Domain/claims, salabim phases, exact policies, immutable evidence, C1–C6 tests and real B00 ledger | Reviewer verification and owner acceptance |
+| B | [#6](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/issues/6) / [#9](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/pull/9), `ad37c5a` | Real Three.js picking/robot/gripper/WS, local bridge, same-run replay, C8 and single-trial C9 browser checks | Visual/UX review and owner acceptance |
+| C | [#7](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/issues/7) / [#10](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/pull/10), `af01df4` | 54-run evaluation, valid-pair/depth summaries, Results → exact Replay, failure accounting, C7/integrated C9 checks | Reviewer verification and owner acceptance |
 
-| Step | Executor / reviewer / decision | Required result |
-| --- | --- | --- |
-| Phase 0 | Codex prepares; ChatGPT reviews | Current docs and all three drafts reviewed together; corrections stay in PR #1 |
-| Design baseline | Owner decides Merge; Codex executes authorized merge | PR #1 specification on `main`; then create A/B/C Issues and fill #3 links; no extra per-Issue owner approval within approved scope |
-| A | Codex implements; ChatGPT reviews evidence; owner decides Merge | Domain/DES PR based on approved `main`, with real headless artifacts |
-| UX before B | Codex revises as needed; ChatGPT reviews UI/UX; owner decides Merge | PR #2 M1 alignment and scope Review are complete at `b6d3bdb`; B preserves that baseline; design merge is separately authorized |
-| B | Codex implements on merged A; ChatGPT reviews; owner decides Merge | Real single-trial 3D/replay PR |
-| C | Codex implements on merged A/B; ChatGPT reviews; owner decides Merge | Paired evaluation and integrated workflow PR; C1–C9 evidence reconciled |
+No known failing checks remain in the final verified checkpoint. This is an implementation handoff, not M1 acceptance. Tracking [#3](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/issues/3) remains open.
 
-PR #2 already has an M1 alignment revision at `b6d3bdb` (fixed 27-bin scene, exact policies, retrieval metrics and pending-artifact replay). [UX scope Review](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/pull/2#pullrequestreview-5813143623) is complete with no blocking design changes; it remains Draft pending owner Merge decision. No additional redesign is required. This does not block A. Its SVG prototype is **Concept / Not Implemented**, not C8/C9 evidence.
+## Start and review
 
-## Drafts and responsibility boundaries
+From repository root: `./scripts/start-review.sh`, then open [localhost:5173](http://localhost:5173). Separate terminals: `uv run uvicorn asrs.api:app --host 127.0.0.1 --port 8000` and `npm run dev --prefix web` after locked installs. Full setup and saved-evaluation restoration: [README](../README.md).
 
-| Draft / one delivery PR each | Owns | Consumes / excludes |
+Tomorrow: Top view → cutaway layer 1 → click B00 → Nearest Run (55 s) → inspect/seek/reset → Emptiest Run (67 s) → Compare All → open either policy run from a row → Return to comparison. Try Random Target and import the saved partial run. Setup edits never rewrite the captured run. On a remote development host, forward port 5173.
+
+## Actual verification
+
+- Python: `uv run pytest -q` — **43 passed**, including C1–C7, bridge equivalence, corrupted evidence, malformed input and injected failures.
+- Frontend: `npm run build --prefix web` — TypeScript/Vite passed; advisory bundle size warning (~529 kB / 135 kB gzip).
+- Browser: `npm test --prefix web` — **6 Chromium workflows passed**, actual WebGL rendering, all 27 ray picks, boundary/partial playback, unchanged evidence, seeded/busy flow, real 54 runs and row-to-replay.
+- A: [ledger and typed success/partial/failure artifacts](../evidence/A_RESULTS.md). B: [browser/custody evidence](../evidence/B_RESULTS.md). C: [27-pair/depth result table, complete artifact bundle and failure denominator evidence](../evidence/C_RESULTS.md).
+
+B includes a focused A storage correction: directory/tempfile failures become typed artifact errors. C includes a focused A malformed-fixture correction and a rehashed broken-phase regression check. Neither changes policy, timing or custody semantics.
+
+## Limits for review
+
+Browser checks use software WebGL on Chromium 141; manual UX review and other-browser/GPU qualification are pending. Three.js bundle size is an advisory, and Starlette's test client reports an upstream AnyIO deprecation warning. Synthetic durations are uncalibrated; the 27-pair mean difference (Emptiest−Nearest) is 4.963 s only for this fixed fixture. Neither throughput nor general policy superiority is claimed.
+
+The UI has a deliberately compact scrollable right panel. Orbit and Top view help select bins that overlap in the oblique camera. Artifacts are local files; there is no database, live job control, remote deployment or automatic merge.
+
+## Responsibility boundaries
+
+| Contract / one delivery PR each | Owns | Consumes / excludes |
 | --- | --- | --- |
 | [A — Domain / DES](issues/M1_A_DOMAIN_DES.md) | Fixture, state/claims, policies, DES phases, single-trial runner, target resolution, recorder, per-run metrics, versioned artifact contract | No HTTP, renderer, Compare All aggregator or comparison UI |
 | [B — 3D / Replay](issues/M1_B_3D_REPLAY.md) | Thin trial/artifact HTTP bridge, single-workspace 3D, target controls, single-trial results, artifact validation and playback | Calls A runner/target resolution; reads A metrics/intervals; no second policy, timing model or evaluator |
@@ -45,13 +61,3 @@ Exact HTTP paths and source-file layout are implementation choices. Keep one run
 | C9 Comparison integration | C | Compare All → either policy's exact run → B replay; changing setup cannot rewrite selected run; full workflow demo |
 
 A publishes replay inputs but cannot claim rendered C8 passed. B proves its single-trial C9 portion and explicitly leaves Compare All to C. C references A/B evidence at their commits and runs the final integrated flow; it need not reimplement their tests. Each PR closes only its own child Issue. Keep #3 open until all deliveries are merged with owner authorization and all C1–C9 evidence is accepted; do not use `Closes #3` in A/B.
-
-## Review checklist for the three drafts together
-
-- Responsibilities and A → B → C dependencies are clear; only C aggregates experiments.
-- A's evidence is enough to drive B without frontend simulation logic.
-- C uses A's runner and per-run summaries; all 54 slots and invalid/failed outcomes remain visible.
-- C1–C9 each have an accountable delivery and evidence; A/B alone do not complete M1.
-- No service/return, surface staging, multi-robot, throughput KPI, layout editor, occupancy sweep or generic framework has entered M1.
-
-All acceptance items remain unexecuted. Phase 0 document checks do not prove simulator, browser or experimental behavior.

@@ -1,5 +1,6 @@
 import {test,expect} from '@playwright/test';
 import fs from 'node:fs';
+import {createHash} from 'node:crypto';
 import path from 'node:path';
 const root=path.resolve('..');
 const read=(name:string)=>JSON.parse(fs.readFileSync(path.join(root,'evidence',name+'.json'),'utf8'));
@@ -49,6 +50,10 @@ test('partial stops with attached cargo; corrupt and unsupported artifacts rejec
   const s=await state(page);expect(s.snapshot.robot.cargo).toBe('B03');expect(s.snapshot.ws).toBeNull();expect(s.pose.grip_z).toBe(4.5);
   await page.screenshot({path:path.join(root,'evidence/screenshots/partial-mid-raise.png'),fullPage:true});
   await page.locator('#play').click();await page.waitForTimeout(500);expect((await state(page)).t).toBeLessThanOrEqual(3500);await page.locator('#play').click();
+  const broken=structuredClone(partial);broken.intervals[1].from.grip_z=99;
+  const canonical=(v:any):string=>Array.isArray(v)?'['+v.map(canonical).join(',')+']':v!==null&&typeof v==='object'?'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canonical(v[k])).join(',')+'}':JSON.stringify(v);
+  const {artifact_digest,...payload}=broken;broken.artifact_digest=createHash('sha256').update(canonical(payload)).digest('hex');
+  await importArtifact(page,broken);await expect(page.locator('#message')).toContainText('Discontinuous phase pose');
   for(const change of ['schema','seq','hash']){const a=structuredClone(partial);if(change==='schema')a.manifest.schema='future';if(change==='seq')a.records[1].seq=999;if(change==='hash')a.records[0].snapshot.ws='B00';await importArtifact(page,a);await expect(page.locator('#message')).toHaveClass('error');expect((await state(page)).artifact.artifact_digest).toBe(partial.artifact_digest)}
 });
 
@@ -56,4 +61,13 @@ test('seeded random selection and visible busy/error behavior',async({page})=>{
   await page.goto('/');await expect(page.locator('#message')).toContainText('Ready');await page.locator('#random').click();await expect(page.locator('#randomInfo')).toContainText('draw 0');const target=await page.locator('#target').inputValue();
   const response=page.waitForResponse(r=>r.url().endsWith('/api/trials'));await page.locator('#run').click();const a=await(await response).json();expect(a.manifest.target).toBe(target);expect(a.manifest.selection.resolved_target).toBe(target);
   await expect(page.locator('#message')).toContainText('Recorded run ready');await page.locator('#reset').click();await page.route('**/api/trials',async route=>{await new Promise(r=>setTimeout(r,200));await route.fulfill({status:409,body:'busy'})});await page.locator('#run').click();await expect(page.locator('#run')).toBeDisabled();await expect(page.locator('#message')).toContainText('409');await expect(page.locator('#run')).toBeEnabled();
+});
+
+test('artifact verification works without secure-context Web Crypto',async({page})=>{
+  await page.addInitScript(()=>Object.defineProperty(globalThis.crypto,'subtle',{value:undefined}));
+  await page.goto('/');await expect(page.locator('#message')).toContainText('Ready');
+  await importArtifact(page,read('partial-mid-raise'));
+  await expect(page.locator('#message')).toContainText('Partial / terminal');
+  await seek(page,3500);
+  expect((await state(page)).snapshot.robot.cargo).toBe('B03');
 });
