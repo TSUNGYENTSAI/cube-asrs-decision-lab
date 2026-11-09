@@ -1,6 +1,6 @@
 # M1 Engineering Handoff
 
-**Status (2026-11-09):** the existing A/B/C implementation is integrated on `fix/m1-abc-main-integration`, based on `main` at `890a6fed`, with no runtime changes from `acc2f9a1`. PR #8 merged A into `main`; #9 merged B into A's branch and #10 merged C into B's branch, so those PR merge states did not bring B/C into `main`. The corrective PR targets `main`; owner acceptance and Merge remain pending. [Re-run verification and frontend evidence](../evidence/MAIN_INTEGRATION.md).
+**Status (2026-11-09):** A/B/C are integrated into `main` through merged corrective PR #12 (`91d2981`), preserving the runtime tree from `acc2f9a1`. [Re-run verification and frontend evidence](../evidence/MAIN_INTEGRATION.md). Owner acceptance remains separate from Merge. Owner authorized S2 implementation: shared execution, persistent 100×10 study and verified re-simulation research UX are implemented for review. [Current S2 contract](S2_ARCHITECTURE_CONTRACT.md), [actual S2 results and evidence](../evidence/S2_RESULTS.md), [tracking #4](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/issues/4) / deliveries #15–#17. This M1 handoff and M1 artifact semantics remain applicable to independent trials; S2 uses its own compact result contract.
 
 ## Checkpoints
 

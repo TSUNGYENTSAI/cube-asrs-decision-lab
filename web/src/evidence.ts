@@ -11,10 +11,16 @@ function canonical(v:unknown):string {
   if (v!==null && typeof v==='object') return '{'+Object.entries(v).sort(([a],[b])=>a<b?-1:a>b?1:0).map(([k,x])=>JSON.stringify(k)+':'+canonical(x)).join(',')+'}';
   return JSON.stringify(v).replace(/[\u007f-\uffff]/g, c=>'\\u'+c.charCodeAt(0).toString(16).padStart(4,'0'));
 }
-async function hash(v:unknown) {return Array.from(sha256(new TextEncoder().encode(canonical(v)))).map(b=>b.toString(16).padStart(2,'0')).join('');}
+export async function hash(v:unknown) {return Array.from(sha256(new TextEncoder().encode(canonical(v)))).map(b=>b.toString(16).padStart(2,'0')).join('');}
 export async function validateArtifact(value:unknown):Promise<Artifact> {
+  return validateEvidence(value, 'asrs-run-v1');
+}
+export async function validateTransientTrace(value:unknown):Promise<Artifact> {
+  return validateEvidence(value, 'asrs-s2-trace-v1');
+}
+async function validateEvidence(value:unknown,schema:string):Promise<Artifact> {
   const a=value as Artifact;
-  if (a?.manifest?.schema!=='asrs-run-v1') throw Error('Unsupported artifact schema');
+  if (a?.manifest?.schema!==schema) throw Error('Unsupported artifact schema');
   const {artifact_digest,...payload}=a;
   if(await hash(payload)!==artifact_digest) throw Error('Artifact hash mismatch');
   if(await hash(a.manifest.fixture)!==a.manifest.initial_hash) throw Error('Initial fixture hash mismatch');

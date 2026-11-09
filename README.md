@@ -2,11 +2,11 @@
 
 A personal, clean-room lab for inspecting synthetic top-access retrieval and comparing relocation policies. Real Python/salabim trials drive a TypeScript/Three.js workspace, immutable replay and 27-target paired evaluation.
 
-**Status:** this tree contains the complete existing A/B/C implementation from `acc2f9a1`. PR #8 brought A into `main`; PR #9 and #10 merged into intermediate implementation branches. The corrective integration PR targets `main` and preserves the existing implementation. Independent review, owner acceptance and integration merge remain separate. Tracking [#3](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/issues/3) stays open. See [main integration evidence](evidence/MAIN_INTEGRATION.md).
+**Status:** M1 A/B/C are integrated; S2 persistent retrieval/return, compact deterministic results, the first 100-task × 10-seed study and task-aware verified replay are implemented for review. [S2 results and evidence](evidence/S2_RESULTS.md) report 20 completed trajectories /10 valid pairs. [S2 contract and roadmap](docs/S2_ARCHITECTURE_CONTRACT.md); [tracking #4](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/issues/4), deliveries #15–#17. [Implementation PR #18](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/pull/18) is ready for review. Next: [S2.5 controlled robustness research #19](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/issues/19), planning only before S3/S4. Owner acceptance and Merge remain separate; M1 tracking [#3](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/issues/3) stays open.
 
 ## Start the review workspace
 
-Requirements: Python 3.12+, uv, Node 22.12+ (validated on Python 3.12.3 / Node 24.21.0). For the corrective integration PR, use `fix/m1-abc-main-integration`; after it merges, use `main`.
+Requirements: Python 3.12+, uv, Node 22.12+ (validated on Python 3.12.3 / Node 24.21.0). Use `main` for the integrated M1 baseline.
 
 ```bash
 ./scripts/start-review.sh
@@ -44,6 +44,26 @@ tar -xzf evidence/evaluation54-runs.tar.gz -C artifacts
 
 [Open saved evaluation](http://localhost:5173/?experiment=c36b9cd9-36dc-477b-92bc-e4e26c579399). New runs always have new IDs; normalized evidence is reproducible.
 
+## S2 persistent research
+
+Open [S2 workspace](http://localhost:5173/s2.html) from the M1 header. Run a trajectory or **Run paired study · 100 × 10**. Both policies share the same saved sequence per seed; inventory persists, and targets return to their source at task start. Select either policy in a seed row to verify its backend re-simulation and inspect tasks, return custody, inventory and cost trends. Digest/version mismatches are explicitly unverified and cannot animate.
+
+Restore the included compact research records before starting the bridge to inspect the preserved study:
+
+```bash
+mkdir -p artifacts/s2-runs artifacts/s2-studies
+cp evidence/s2-review-fix/s2-runs/*.json artifacts/s2-runs/
+cp evidence/s2-review-fix/s2-studies/*.json artifacts/s2-studies/
+```
+
+[Open preserved study](http://localhost:5173/s2.html?study=03e1e9e7-ab82-48bc-b3c8-84c94fc9b044). Results remain readable under changed code; verified historical replay requires the recorded source/dependency identity. Details and actual commands: [S2 delivery report](evidence/S2_RESULTS.md).
+
+```bash
+uv run asrs --s2 --seed 0 --tasks 100 --policy nearest_stack_v1
+uv run asrs --s2-study
+uv run asrs --replay-s2 RUN_ID
+```
+
 ## Verification and evidence
 
 ```bash
@@ -70,6 +90,6 @@ uv run asrs --evaluate --reverse
 
 ## Scope and provenance
 
-Fixed 3×3×4 synthetic grid, 27 bins, one robot and edge WS. A trial ends at WS Release completion. Metrics describe independent retrievals; no continuous throughput, service, return/restore, multi-robot traffic, layout editor or occupancy sweep.
+Fixed 3×3×4 synthetic grid, 27 bins, one robot and edge WS. M1 independent trials end at WS Release. S2 continues with return-to-source and final retract across persistent tasks. Synthetic metrics do not establish hardware throughput. Service-time models, alternative return strategies, multiple robots, layout editing and scenario sweeps remain future research.
 
 Original model and visual geometry; no former-employer code, confidential material, customer data or commercial CAD/performance constants. These deterministic fixture results do not establish hardware timing or a general policy ranking.
