@@ -1,6 +1,6 @@
 # M1 Architecture — Single-target Top-access Retrieval Experiment
 
-**狀態（2026-11-07）：**M1 scope 與三組 defaults 已獲 Owner Implementation Go；目前進行 Phase 0 Engineering Handoff。PR #1 仍為 Draft，待 ChatGPT Review 與 owner 明確 Merge 決策。尚無 simulator、runtime tests 或實測結果。
+**狀態（2026-11-07）：**PR #1 Architecture 與 PR #2 UX 已 Merge。Owner 已授權 stacked A → B → C；實作、自動測試與真實 3D 證據見 [Engineering Handoff](M1_IMPLEMENTATION_HANDOFF.md)。獨立 Review、owner 驗收與 implementation Merge 尚待決定。
 
 ## 1. 現行規格與授權
 
@@ -12,17 +12,17 @@ Owner 已明確同意「三組預設及 M1 Implementation Go」：
 2. **Motion `m1-motion-v1` 與 policies：**§§4–5 的 X-then-Y、synthetic timing、Grip completion custody、WS Release terminal、Nearest / Emptiest exact keys 與逐次驗證。
 3. **Implementation stack：**Python + salabim explicit yield、TypeScript + Three.js + Vite、薄 localhost FastAPI、immutable completed/terminal artifacts。
 
-最新執行順序為：**Phase 0 整理文件與 A/B/C Issue 草稿 → ChatGPT 一次 Review → owner 決定 Merge PR #1 → 建立 A/B/C Issues → A → B → C，各自一張交付 PR。**既有 [Issue #3](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/issues/3) 是 M1 Tracking Issue。M1 scope Go 與 Merge 授權分開。
+最新執行順序：從已核准 `main` 實作 A，再以通過測試的 A checkpoint 實作 B，最後以 A/B 實作 C；保留三張獨立 Draft PR，不等待中間 Merge。子 Issues 為 A #5、B #6、C #7；[Tracking Issue #3](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/issues/3) 保持開啟。
 
-Codex 執行與提供證據；ChatGPT Review 文件、Issues、UI/UX 與實作證據；owner 做最終產品與 Merge 決策。三份 Issues 在建立前一次 Review，範圍內不需 owner 逐張再批准。A 必須基於包含核准規格的 `main`；本輪不寫 Domain code。
+Codex 執行與提供證據；ChatGPT Review；owner 做最終產品、驗收與 Merge 決策。不自動 Merge，不把 self-checks 當成 owner 驗收。
 
 最小完整 M1：**固定 scene → 任意 bin / seeded Random Target → Nearest 或 Emptiest → target 交 WS → 結果與同一 run 的真實 3D replay → 27-target paired comparison**。A 的 headless correctness 不能單獨代表 M1 完成。
 
 ### 1.1 文件與 UX precedence
 
 - 本文 §§2–9 定義技術語意與 C1–C9；[Engineering Handoff](M1_IMPLEMENTATION_HANDOFF.md) 定義交付分工與 Issue 草稿，不能另改 domain 規格。
-- [PR #2](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/pull/2) 的 M1 UX revision 已在 `b6d3bdb` 完成一版，已完成 [UI/UX scope Review](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/pull/2#pullrequestreview-5813143623)，無阻擋設計修改；待 owner Merge 決策。維持單一工作區；SVG mock 是 **Concept / Not Implemented**。此狀態不阻擋 A；B 使用此已對齊並 Review 的 UX baseline；實質 UX 修改仍需 Review。Merge 權仍在 owner。
-- 本文所有手算為 acceptance oracle；runtime、3D、policy results 與效能尚未驗證。已採納規格不等同驗收通過。
+- [PR #2](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/pull/2) 的 M1 UX revision 已在 `b6d3bdb` 完成一版，已完成 [UI/UX scope Review](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/pull/2#pullrequestreview-5813143623)，無阻擋設計修改；已 Merge。維持單一工作區；SVG mock 是 **Concept / Not Implemented**。此狀態不阻擋 A；B 使用此已對齊並 Review 的 UX baseline；實質 UX 修改仍需 Review。Merge 權仍在 owner。
+- 本文所有手算為 acceptance oracle；實作 evidence 另列於 handoff，不把手算當實測。自動驗證與設計核准均不等同 owner 驗收。
 
 ## 2. 固定場景、Trial 與 Experiment
 
@@ -313,7 +313,7 @@ normalized evidence digest 忽略 run ID / wall timestamps 等 execution metadat
 
 UI Review 要驗證能選到四種 original depths、能理解 robot 正在取哪個 bin、能從比較找到該 run 的 decision；它不應重新決定 custody、policy 或計時數據。若 prototype 暴露缺少的必要 evidence，再精確修契約。
 
-## 9. Acceptance 與手算 Oracle（全部待實作）
+## 9. Acceptance 與手算 Oracle
 
 ### 9.1 必要反例與測試
 
@@ -354,22 +354,22 @@ Implementation PR 應附實際執行命令、pinned versions/commit、測試結�
 | 交付 | 責任與驗收 | 依賴 |
 | --- | --- | --- |
 | A — Domain / DES | C1–C6、single-trial runner、per-run metrics、versioned artifacts、B00 timing ledger；提供 B/C 可用的真實 evidence | PR #1 經 Review 與 owner 授權 Merge 後，由 `main` 開分支 |
-| B — 3D / Replay | C8、C9 的單 trial 流程；薄 trial/artifact bridge、真實 3D selection、Random Target、read-only replay | A 合入；PR #2 完成 M1 UX 對齊與 Review |
-| C — Experiment / UX Integration | C7、C9 的 Compare All → result row → 同一 run；54 slots、27 pairs、depth summaries、整合驗收 | A/B 合入；呼叫 A runner 與 B viewer |
+| B — 3D / Replay | C8、C9 的單 trial 流程；薄 trial/artifact bridge、真實 3D selection、Random Target、read-only replay | A 通過獨立測試；已 Merge 的 PR #2 UX baseline |
+| C — Experiment / UX Integration | C7、C9 的 Compare All → result row → 同一 run；54 slots、27 pairs、depth summaries、整合驗收 | A/B 通過獨立測試；呼叫 A runner 與 B viewer |
 
-交付細節、責任邊界、C1–C9 coverage 與三份待 Review 草稿見 [Engineering Handoff](M1_IMPLEMENTATION_HANDOFF.md)。每張 PR 提供獨立證據；Tracking Issue #3 只在 A+B+C 全部交付並覆蓋 C1–C9 後關閉。A 或 B 不得使用 `Closes #3` 提早關閉整個 M1。
+交付細節、責任邊界、C1–C9 coverage 與三份交付契約見 [Engineering Handoff](M1_IMPLEMENTATION_HANDOFF.md)。每張 PR 提供獨立證據；Tracking Issue #3 只在 A+B+C 全部交付並覆蓋 C1–C9 後關閉。A 或 B 不得使用 `Closes #3` 提早關閉整個 M1。
 
 後續僅保留方向：M2 研究 WS service / return / 連續 requests；M3 研究多 robot / resource claims 與最低碰撞安全。Grid/WS scaling、traffic、其他 policies 依證據另行決策。這些不屬於 A/B/C。
 
 ## 11. Implementation Issue 草稿入口
 
-下列三份草稿均**尚未建立 GitHub Issue**：
+下列交付契約對應已建立的 Issues A #5、B #6、C #7：
 
 - [A — Domain / DES](issues/M1_A_DOMAIN_DES.md)
 - [B — 3D / Replay](issues/M1_B_3D_REPLAY.md)
 - [C — Experiment / UX Integration](issues/M1_C_EXPERIMENT_UX.md)
 
-ChatGPT 在建立前一次 Review 三份草稿與文件一致性。修訂留在本 PR；不另開文件清理 Issue。owner 授權 Merge PR #1 後才建立子 Issues 並回填 Tracking Issue 的連結。
+Issues 已建立並連結至 Tracking #3。以獨立 Draft PR 提供各自 evidence；實作可依 owner 授權 stacked 推進，正式 Merge 逐張由 owner 決定。
 
 ## 12. 現行決策摘要
 
@@ -382,10 +382,10 @@ ChatGPT 在建立前一次 Review 三份草稿與文件一致性。修訂留在�
 | D5 Trial boundary | 已確認：receipt 結束；無 SKU/service/return/restore，下一 trial 重建 world |
 | D6 Stack | 已採納：Python/salabim、TS/Three.js/Vite、FastAPI；同一 runner |
 | D7 Evidence | M1 contract：§7 snapshots/intervals、terminal partial evidence、同一 artifact 的 metrics/replay；A 固定 serialization version |
-| D8 UI | 已確認：真實 3D 與 buried selection；PR #2 M1 revision 已完成 scope Review，待 owner Merge；排版為可逆選擇 |
+| D8 UI | 已確認：真實 3D 與 buried selection；PR #2 M1 revision 已完成 scope Review，已 Merge；排版為可逆選擇 |
 | D9 Evaluation | 已確認：27 independent target pairs、54 runs、original-depth 分組；無 continuous throughput |
 
-尚待完成的是 handoff Review、design Merge 決策及實作驗收，沒有另一輪 fixture / motion / stack 選型前置作業。若實作發現契約不足，提出具體 evidence 與最小修訂；不能在程式裡默改 timing、policy 或驗收定義。
+尚待完成的是 implementation Review、owner 驗收與各張 implementation Merge 決策，沒有另一輪 fixture / motion / stack 選型前置作業。若實作發現契約不足，提出具體 evidence 與最小修訂；不能在程式裡默改 timing、policy 或驗收定義。
 
 ## 13. Clean-room、驗證狀態與 review 方法
 
@@ -394,7 +394,7 @@ ChatGPT 在建立前一次 Review 三份草稿與文件一致性。修訂留在�
 ### 13.1 Public references
 
 - [Ocado Robot](https://ocadointelligentautomation.com/systems/robot)、[Ocado Grid](https://ocadointelligentautomation.com/systems/grid)：只確認公開的 single-cell / top-grid 概念背景；不取其幾何、速度、吞吐、控制或 route implementation。本文的 dock、custody、phase durations 不是 Ocado 規格。
-- [salabim Overview](https://www.salabim.org/manual/Overview.html)：DES / process mode 的選型依據；尚未執行整合。
+- [salabim Overview](https://www.salabim.org/manual/Overview.html)：DES / process mode 的選型依據；執行證據見 handoff。
 - [Three.js Raycaster](https://threejs.org/docs/pages/Raycaster.html)、[OrbitControls](https://threejs.org/docs/pages/OrbitControls.html)：3D picking / camera 能力參考；不複製 example code、模型或資產。
 - [FastAPI First Steps](https://fastapi.tiangolo.com/tutorial/first-steps/)：薄 HTTP bridge 的能力參考；沒有採用 cloud 或平台功能。
 
@@ -402,4 +402,4 @@ ChatGPT 在建立前一次 Review 三份草稿與文件一致性。修訂留在�
 
 ### 13.2 驗證狀態
 
-Phase 0 只整理現行規格、責任與驗收對應；文件檢查不等於 runtime acceptance。所有 executable fixtures、simulator tests、3D render、performance 與 policy measurements 仍待 A/B/C implementation PR 提供實際證據。
+A/B/C 已提供實際自動驗證、完整 artifacts 與 3D 截圖，索引見 [Engineering Handoff](M1_IMPLEMENTATION_HANDOFF.md)。文件檢查、概念圖與 Codex self-checks 不替代獨立 Review 或 owner runtime acceptance。

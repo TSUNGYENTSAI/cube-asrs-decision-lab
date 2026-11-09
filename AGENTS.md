@@ -7,7 +7,8 @@ Read [M1 architecture](docs/TOP_ACCESS_ARCHITECTURE_PROPOSAL_V0.md) and [Enginee
 ## Current authorization and responsibilities
 
 - M1 scope and the exact fixture, motion/policy semantics and implementation stack already have owner Implementation Go.
-- PR #1 architecture and PR #2 UX are merged. Owner authorized stacked implementation on 2026-11-07: A → B → C, with independent tested commits and three Draft PRs, without waiting for intermediate merges.
+- PR #1 architecture and PR #2 UX are merged. Owner authorized stacked A → B → C implementation. PR #8 merged A into `main`, but #9/#10 merged into intermediate branches.
+- Current work: owner requests a corrective integration PR from latest `main`, bringing the complete existing `acc2f9a1` tree into `main` with re-run tests and actual frontend evidence. Preserve runtime behavior; do not start refactoring or merge automatically.
 - **Codex executes**, provides evidence and revisions; **ChatGPT reviews**; **the owner decides acceptance and Merge**. Never merge automatically or claim M1 accepted.
 - Child Issues: A #5, B #6, C #7. Tracking #3 stays open until all runtime evidence and deliveries are accepted.
 - A starts from approved `main`; B builds on tested A; C on tested A/B. Preserve reviewed UX baseline `b6d3bdb`; material UX changes require Review.

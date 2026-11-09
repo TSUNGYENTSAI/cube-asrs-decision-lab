@@ -1,0 +1,29 @@
+{
+  "url": "http://10.88.128.10:5173/",
+  "trials": [
+    {
+      "policy": "nearest_stack_v1",
+      "run_id": "85511d2b-820b-49c1-bb7e-b30523f90141",
+      "completion_ms": 55000,
+      "evidence_digest": "9ad65f1a2f169cc7c1baade217af97a0f64030cb4081da8fc1c8016ff8cd3ec7",
+      "ws": "B00"
+    },
+    {
+      "policy": "emptiest_stack_v1",
+      "run_id": "413cf8c3-172d-4d27-a92f-fc7069919841",
+      "completion_ms": 67000,
+      "evidence_digest": "99d44af98a4986bd1298327dbf90bb8ae25569aa6d2b6acfd0baf98acf02641b",
+      "ws": "B00"
+    }
+  ],
+  "comparison": {
+    "experiment_id": "d7947d4a-b01d-468d-9eba-cffc9579249e",
+    "slots": 54,
+    "valid_pairs": 27
+  },
+  "replay": {
+    "run_id": "28b55f29-1f1a-4846-bdea-683167c39d2a",
+    "ws": "B00"
+  },
+  "browserErrors": []
+}

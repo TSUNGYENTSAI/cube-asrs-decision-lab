@@ -1,6 +1,6 @@
 # [M1-C] Paired evaluation and complete M1 UX integration
 
-**Draft for joint Review — do not create yet.** Parent: [M1 Tracking Issue #3](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/issues/3). One delivery PR. Depends on merged A and B. Build on their shared runner, artifacts, metrics, bridge and 3D viewer; link created child Issues after the handoff gate.
+**Created: [Issue #7](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/issues/7). Owner authorized stacked implementation.** Parent: [M1 Tracking Issue #3](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/issues/3). One delivery PR. Depends on tested A and B checkpoints. Build on their shared runner, artifacts, metrics, bridge and 3D viewer; link created child Issues after the handoff gate.
 
 ## Outcome and authority
 
