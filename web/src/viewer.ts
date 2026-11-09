@@ -10,7 +10,7 @@ function label(text:string,color='#365171') {
 export class Viewer {
   scene=new THREE.Scene(); camera=new THREE.PerspectiveCamera(40,1,.1,100); renderer:THREE.WebGLRenderer; controls:OrbitControls;
   bins=new Map<string,THREE.Mesh>();robot=new THREE.Group();gripper=new THREE.Group();cable:THREE.Line;
-  config:Config;cutaway=4;selected='B00';pinSelected=false;snapshot:Snapshot;pose:Pose;container:HTMLElement;
+  observer:ResizeObserver;config:Config;cutaway=4;selected='B00';pinSelected=false;snapshot:Snapshot;pose:Pose;container:HTMLElement;
   constructor(container:HTMLElement,config:Config,snapshot:Snapshot,select:(id:string)=>void) {
     this.container=container;this.config=config;this.snapshot=snapshot;this.pose=snapshot.robot;
     this.renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});this.renderer.setPixelRatio(Math.min(devicePixelRatio,2));container.append(this.renderer.domElement);
@@ -47,8 +47,16 @@ export class Viewer {
       const rect=this.renderer.domElement.getBoundingClientRect();const ray=new THREE.Raycaster();ray.setFromCamera(new THREE.Vector2((e.clientX-rect.left)/rect.width*2-1,-(e.clientY-rect.top)/rect.height*2+1),this.camera);
       const hit=ray.intersectObjects([...this.bins.values()].filter(m=>m.visible),false)[0];if(hit)select(hit.object.userData.id);
     });
-    new ResizeObserver(()=>this.resize()).observe(container);this.resize();this.update(snapshot,snapshot.robot);
+    this.observer=new ResizeObserver(()=>this.resize());this.observer.observe(container);this.resize();this.update(snapshot,snapshot.robot);
     this.renderer.setAnimationLoop(()=>{this.controls.update();this.renderer.render(this.scene,this.camera)});
+  }
+  dispose(){
+    this.renderer.setAnimationLoop(null);this.observer.disconnect();this.controls.dispose();
+    const geometries=new Set<THREE.BufferGeometry>(),materials=new Set<THREE.Material>(),textures=new Set<THREE.Texture>();
+    this.scene.traverse(object=>{const mesh=object as THREE.Mesh;if(mesh.geometry)geometries.add(mesh.geometry);if(mesh.material)for(const material of Array.isArray(mesh.material)?mesh.material:[mesh.material])materials.add(material)});
+    for(const material of materials){const map=(material as THREE.MeshStandardMaterial).map;if(map)textures.add(map);material.dispose()}
+    for(const texture of textures)texture.dispose();for(const geometry of geometries)geometry.dispose();
+    this.renderer.dispose();this.renderer.domElement.remove();
   }
   resize(){const {clientWidth:w,clientHeight:h}=this.container;if(!w||!h)return;this.renderer.setSize(w,h);this.camera.aspect=w/h;this.camera.updateProjectionMatrix()}
   update(snapshot:Snapshot,pose:Pose) {

@@ -1,33 +1,25 @@
 # Codex collaboration guide
 
-## Start here
+## Current interface
 
-Read [M1 architecture](docs/TOP_ACCESS_ARCHITECTURE_PROPOSAL_V0.md) and [Engineering Handoff](docs/M1_IMPLEMENTATION_HANDOFF.md). The architecture is the current technical specification; handoff/GitHub Issues allocate work without redefining it.
+The long-term direction is an Experiment Workbench supporting distinct experiment semantics, saved definitions and later Scenario / Factor / Treatment comparisons. The current MVP offers Independent Retrieval and Persistent Tasks in one workspace; Nearest/Emptiest, 1–100 tasks and 1–10 seeds are currently implemented controls, not permanent product boundaries. Do not claim complete Phase A or remove a mode by treating S2 Tasks=1 as M1.
 
-## Current authorization and responsibilities
+Keep the blue three-column layout, comparison-first analysis, viewport fit and on-demand 3D. M1 compares independent target retrievals ending at WS Release; S2 compares complete trajectories with return and final retract. Multi-seed results start at Study Overview, then selected trajectory and task diagnostics. A task is not an independent statistical replicate.
 
-- M1 scope and the exact fixture, motion/policy semantics and implementation stack already have owner Implementation Go.
-- PR #1 architecture, PR #2 UX and A/B/C are merged; corrective integration PR #12 brought the complete delivery into `main` at `91d2981`. Preserve the verified M1 runtime baseline.
-- Current work: address PR #18 review by classifying unexpected Domain `Rejected` as `model_error`, preserving explicit proposal rejection as `policy_error`, and add injected invariant tests. Investigate and plan [S2.5 #19](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/issues/19): fixed-geometry occupancy/demand/horizon sensitivity before S3 return strategy and S4 geometry/scale. Current request authorizes the focused fix, its reproducibility/smoke evidence and one Research Issue; no S2.5 matrix execution, new return strategy, generic framework or automatic Merge.
-- **Codex executes**, provides evidence and revisions; **ChatGPT reviews**; **the owner decides acceptance and Merge**. Never merge automatically or claim M1 accepted.
-- Child Issues: A #5, B #6, C #7. Tracking #3 stays open until all runtime evidence and deliveries are accepted.
-- A starts from approved `main`; B builds on tested A; C on tested A/B. Preserve reviewed UX baseline `b6d3bdb`; material UX changes require Review.
-- Do not infer runtime acceptance from design approval. Avoid asserting GitHub APPROVE when author and reviewer share one identity; use a clearly identified review COMMENT. Codex self-checks do not substitute for ChatGPT Review.
+[Current MVP specification](docs/COMPARISON_WORKSPACE.md) and [README](README.md) describe implemented behavior. Keep this a small personal case; do not add generic plugin frameworks, databases, job queues or broad test platforms. Extend the existing workflow gradually; S2.5 factors remain planning only.
 
-## Implementation boundaries
+## Simulation boundaries
 
-One domain writer owns state/custody. A owns the single-trial runner, per-run metrics and versioned evidence; B reads those artifacts and owns real 3D plus the thin trial/artifact bridge; C invokes A for evaluation and reuses B for replay. Never recreate policies, timing, legality or simulated state in the frontend, or build a second runner for evaluation.
+Reuse the existing runner and paired evaluator; never recreate policies, timing, legality or custody in the frontend. [M1 technical specification](docs/TOP_ACCESS_ARCHITECTURE_PROPOSAL_V0.md), [M1 artifact contract](docs/RUN_ARTIFACT_V1.md) and [S2 contract](docs/S2_ARCHITECTURE_CONTRACT.md) define the simulation semantics.
 
-M1 requires C1–C9 across A/B/C. Preserve approved fixture/model/policy IDs, fresh trials, typed failures and immutable evidence. M1 retains its single-retrieval semantics. S2 implements persistent retrieval/return under its separate experiment contract, compact durable results and deterministic backend re-simulation; preserve both evidence schemas. No surface staging, service-time model, multiple robots, prediction, agent control, databases, infrastructure or generic plugin frameworks without explicit scope approval.
+M1 uses independent single-retrieval trials. S2 uses persistent retrieval/return trajectories and compact saved results. Keep mode-specific runtime APIs, CLI and native data formats; do not add backward compatibility for obsolete frontend URLs or archived data. In S2, tasks are correlated observations inside a trajectory; missing results are not zero costs and incomplete pairs cannot support an overall winner. Use backend-verified traces for 3D, with the selected task's exact start/end boundaries.
 
-## Research documentation baseline
+## Delivery and documentation
 
-Maintain only current specifications, delivery contracts and necessary architectural decisions with their rationale. Update the current text when decisions change; remove superseded briefs, discussion summaries and obsolete instructions instead of keeping historical sections or banners. Git commits retain history. Temporary Issue drafts belong on GitHub Issues; do not retain duplicate drafts under `docs/issues`. Link to the GitHub Issue from current specifications and handoffs; Git history preserves deleted local drafts. Add an ADR only when an enduring decision and its tradeoff need a separate record; do not create an ADR for every discussion or routine implementation choice.
+Keep only current specifications and necessary technical contracts. Update or remove superseded UI instructions instead of stacking historical proposals; Git retains history. Remove obsolete review reports, screenshots and archived run data; current checks generate their own native fixtures. Write temporary review output under ignored build/test directories or `/tmp`.
+
+Run checks appropriate to the change. Keep focused high-value browser coverage for both modes, current saved-result references, partial results and rejected replay, along with the paired reading workflow. Do not automatically merge or claim owner acceptance; the owner decides acceptance and Merge.
 
 ## Intellectual-property boundary
 
-This is an independently developed personal research project. Never import or translate former-employer code, confidential documents, diagrams, proprietary API designs, customer inputs or unpublished metrics. Historical audits and sanitized-but-unapproved reports in adjacent folders are not implementation sources. Use public problem definitions and original synthetic scenarios; external code/data reuse requires licensing and attribution.
-
-## Review artifacts
-
-Keep editable Mermaid diagrams in Markdown and original text-based SVG concepts clearly labeled **Concept / Not Implemented**. Implementation PRs provide actual commands, pinned dependencies/commit/fixture, test results, success/failure artifacts and limitations. B/C also provide real running 3D screenshots/GIFs and plain-text trace evidence; concept images and analytical oracles do not prove runtime behavior. Preserve critical evidence in readable text for reviewers who cannot access private image binaries.
+This is an independently developed personal research project. Never import former-employer code, confidential documents, proprietary API designs, customer inputs or unpublished metrics. Use public problem definitions and original synthetic scenarios; external code/data reuse requires licensing and attribution.

@@ -1,0 +1,13 @@
+// Small local drafts; execution receives a detached definition, native results stay on the backend.
+export type Definition = {schema:'asrs-experiment-definition-v1';mode:'independent'|'persistent';target:string;tasks:number;seeds:number[];scenario:'m1-grid27-v1';treatments:['nearest_stack_v1','emptiest_stack_v1']};
+export type SavedDefinition = {id:string;name:string;definition:Definition;resultUrl?:string};
+const key='asrs-workbench-definitions';
+export function readDefinitions():SavedDefinition[]{
+  const value=JSON.parse(localStorage.getItem(key)??'[]');
+  if(!Array.isArray(value))throw Error('本機實驗設計格式不正確。');
+  return value;
+}
+export function saveDefinition(name:string,definition:Definition,resultUrl?:string):SavedDefinition{
+  const saved={id:crypto.randomUUID?.()??`${Date.now()}-${Math.random()}`,name:name.trim()||'未命名實驗',definition:structuredClone(definition),resultUrl};
+  localStorage.setItem(key,JSON.stringify([...readDefinitions(),saved]));return saved;
+}
