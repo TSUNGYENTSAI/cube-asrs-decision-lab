@@ -61,8 +61,11 @@ def validate_artifact(a):
 def publish_json(path, value):
     """Atomic, exclusive publish. Existing IDs can never be replaced."""
     path = Path(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    fd, temporary = tempfile.mkstemp(dir=path.parent, prefix='.pending-')
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        fd, temporary = tempfile.mkstemp(dir=path.parent, prefix='.pending-')
+    except OSError as error:
+        raise ArtifactError(f'artifact_error: {error}') from error
     try:
         with os.fdopen(fd, 'w') as stream:
             stream.write(canonical(value))

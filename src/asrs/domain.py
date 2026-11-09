@@ -56,7 +56,7 @@ class World:
             raise Rejected('invalid_grid')
         if self.config['robot_start'] != [1, 0] or self.config['ws'] != [1,-1]:
             raise Rejected('invalid_start_or_dock')
-        if self.config['model'] != 'm1-motion-v1' or any(not isinstance(t, int) or isinstance(t, bool) or t <= 0 for t in self.config['timing'].values()):
+        if self.config['model'] != 'm1-motion-v1' or set(self.config['timing']) != {'empty_xy','loaded_xy','empty_vertical','loaded_vertical','grip','release'} or any(not isinstance(t, int) or isinstance(t, bool) or t <= 0 for t in self.config['timing'].values()):
             raise Rejected('invalid_timing_or_model')
         self.check()
 

@@ -1,6 +1,6 @@
 # [M1-A] Domain / DES runner and replay-ready run evidence
 
-**Draft for joint Review — do not create yet.** Parent: [M1 Tracking Issue #3](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/issues/3). One delivery PR. Depends on reviewed, owner-authorized PR #1 merge; branch from `main` containing that design. Create A/B/C Issues together after the handoff gate.
+**Created: [Issue #5](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/issues/5). Owner authorized stacked implementation.** Parent: [M1 Tracking Issue #3](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/issues/3). One delivery PR. Depends on reviewed, owner-authorized PR #1 merge; branch from `main` containing that design. Create A/B/C Issues together after the handoff gate.
 
 ## Outcome and authority
 
@@ -35,4 +35,4 @@ PR evidence: actual CLI commands, pinned dependencies/source commit/fixture and 
 
 ## Boundaries and completion
 
-No frontend, HTTP server, experiment aggregator, service/return/restore, surface staging, multiple robots, continuous throughput, database or framework abstraction. Choose simple file/module organization during implementation. Close A's created Issue after its PR is accepted and merged; update #3 with evidence and keep M1 open. B builds on merged A.
+No frontend, HTTP server, experiment aggregator, service/return/restore, surface staging, multiple robots, continuous throughput, database or framework abstraction. Choose simple file/module organization during implementation. Close A's created Issue after its PR is accepted and merged; update #3 with evidence and keep M1 open. B builds on tested A checkpoint.

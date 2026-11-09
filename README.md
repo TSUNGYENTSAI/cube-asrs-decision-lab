@@ -1,26 +1,75 @@
 # Cube-ASRS Decision Lab
 
-A personal, clean-room research lab for inspecting synthetic top-access retrieval and comparing operational policies.
+A personal, clean-room lab for inspecting synthetic top-access retrieval and comparing relocation policies. Real Python/salabim trials drive a TypeScript/Three.js workspace, immutable replay and 27-target paired evaluation.
 
-**Current status:** M1 scope and fixture/motion/technology defaults have owner Implementation Go. Phase 0 Engineering Handoff is in review on [Draft PR #1](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/pull/1). Design merge requires the owner's decision; no simulator or verified experiment result exists yet.
+**Status:** A/B/C implementation checkpoints are available for Review. Architecture PR #1 and UX PR #2 are merged. Implementation uses owner-authorized stacked Draft PRs; runtime acceptance and implementation merges remain with the owner. Tracking [#3](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/issues/3) stays open.
 
-## Start here
+## Start the review workspace
 
-1. [M1 architecture](docs/TOP_ACCESS_ARCHITECTURE_PROPOSAL_V0.md) — authoritative fixture, domain/timing, policies, artifacts and C1–C9 acceptance.
-2. [Engineering Handoff](docs/M1_IMPLEMENTATION_HANDOFF.md) — A/B/C Issue drafts, responsibilities, dependencies and evidence coverage.
-3. [M1 Tracking Issue #3](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/issues/3) — delivery status and review/merge gates.
-4. [AGENTS.md](AGENTS.md) — execution and review agreement.
+Requirements: Python 3.12+, uv, Node 22.12+ (validated on Python 3.12.3 / Node 24.21.0). Use the integrated branch `impl/m1-c-evaluation`.
 
-M1 uses a fixed **3×3×4 grid, 27 bins, one robot and one workstation**. Select any bin, including buried bins, choose Nearest or Emptiest, and inspect the recorded retrieval to WS in genuine 3D. Compare all 27 targets across both policies using **54 fresh independent runs / 27 pairs**. A trial ends at WS Release completion. Metrics describe single retrievals, not continuous throughput.
+```bash
+./scripts/start-review.sh
+```
 
-## Delivery sequence
+Open [localhost:5173](http://localhost:5173). This starts the local backend at port 8000 and Vite at 5173; Ctrl-C stops the backend started by this script. To run them separately, use two terminals:
 
-Codex prepares and executes; ChatGPT reviews; the owner makes final product and Merge decisions. Review all three Issue drafts together, merge PR #1 with owner authorization, create A/B/C Issues, then deliver **A Domain/DES → B 3D/Replay → C Experiment/UX Integration** in three PRs. A starts from `main` containing the approved specification. All three are needed to complete M1.
+```bash
+uv sync --locked --extra dev --extra web
+uv run uvicorn asrs.api:app --host 127.0.0.1 --port 8000
+```
 
-[UX Draft PR #2](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/pull/2) already contains an M1 alignment revision (`b6d3bdb`), with [UX scope Review complete](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/pull/2#pullrequestreview-5813143623) and no blocking design changes. Owner Merge decision remains pending; preserve this reviewed baseline for B. It does not block A. Its SVG concept is not implemented 3D or simulation evidence.
+```bash
+npm ci --prefix web
+npm run dev --prefix web
+```
+
+If this repository runs on another computer, forward **5173** to your browser machine; Vite proxies `/api` to the backend on that host. Both servers bind loopback.
+
+## Review flow
+
+1. Choose **Top view**, set **Show layers → 1 · bottom**, then click **B00** in the real 3D scene. The target selector is also keyboard accessible. Orbit/zoom/pan and Reset camera are available.
+2. Select **Nearest Stack → Run Trial**. Observe the recorded robot/gripper/blockers and WS delivery. B00 completes in **55.0 synthetic seconds**. Read decision candidates and custody on the right.
+3. Use Pause / timeline / Seq arrows at Grip, RaiseLoaded and Release; Reset Replay keeps the same run. Change to **Emptiest Stack → Run Trial**: fresh world, new run, **67.0 seconds** for B00.
+4. **Compare All 27 Targets** executes 54 fresh trials. Scroll the right panel to depth groups and the per-target table. Open either policy's time button to replay that exact stored run, then **Return to comparison results**.
+5. Try **Random Target**; resolved ID, seed and draw index are recorded. **Select in initial scene** returns to selection without running or mutating old artifacts.
+6. Import `evidence/partial-mid-raise.json` through **Open an existing artifact → Import run JSON**. Seek to 3.5 s: B03 remains on the robot, WS empty. Corrupt evidence is rejected.
+
+For a preserved completed evaluation, unpack its real artifacts and open the index:
+
+```bash
+mkdir -p artifacts
+tar -xzf evidence/evaluation54-runs.tar.gz -C artifacts
+```
+
+[Open saved evaluation](http://localhost:5173/?experiment=c36b9cd9-36dc-477b-92bc-e4e26c579399). New runs always have new IDs; normalized evidence is reproducible.
+
+## Verification and evidence
+
+```bash
+uv run pytest -q
+npm run build --prefix web
+cd web
+npx playwright install chromium
+npm test
+```
+
+Headless commands (repository root):
+
+```bash
+uv run asrs --target B00 --policy nearest_stack_v1
+uv run asrs --target B00 --policy emptiest_stack_v1
+uv run asrs --evaluate
+uv run asrs --evaluate --reverse
+```
+
+- [Engineering handoff](docs/M1_IMPLEMENTATION_HANDOFF.md): checkpoints, acceptance evidence and limits.
+- [A evidence](evidence/A_RESULTS.md), [B evidence](evidence/B_RESULTS.md), [C evidence](evidence/C_RESULTS.md): actual traces, tests, screenshots and comparison results.
+- [Technical specification](docs/TOP_ACCESS_ARCHITECTURE_PROPOSAL_V0.md) and [artifact contract](docs/RUN_ARTIFACT_V1.md).
+- [Dependency notices](docs/DEPENDENCIES.md); exact dependency resolutions in both lockfiles.
 
 ## Scope and provenance
 
-No surface staging, SKU/orders, WS service, return/restore, continuous workloads, multi-robot traffic, layout editor or occupancy sweep in M1. Later milestones require separate scope decisions.
+Fixed 3×3×4 synthetic grid, 27 bins, one robot and edge WS. A trial ends at WS Release completion. Metrics describe independent retrievals; no continuous throughput, service, return/restore, multi-robot traffic, layout editor or occupancy sweep.
 
-Use original implementations and synthetic scenarios, or appropriately licensed public sources. Never import former-employer code, documents, configurations, diagrams, customer data or proprietary algorithms, including into this private repository.
+Original model and visual geometry; no former-employer code, confidential material, customer data or commercial CAD/performance constants. These deterministic fixture results do not establish hardware timing or a general policy ranking.
