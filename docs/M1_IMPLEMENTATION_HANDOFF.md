@@ -37,9 +37,9 @@ The UI has a deliberately compact scrollable right panel. Orbit and Top view hel
 
 | Contract / one delivery PR each | Owns | Consumes / excludes |
 | --- | --- | --- |
-| [A — Domain / DES](issues/M1_A_DOMAIN_DES.md) | Fixture, state/claims, policies, DES phases, single-trial runner, target resolution, recorder, per-run metrics, versioned artifact contract | No HTTP, renderer, Compare All aggregator or comparison UI |
-| [B — 3D / Replay](issues/M1_B_3D_REPLAY.md) | Thin trial/artifact HTTP bridge, single-workspace 3D, target controls, single-trial results, artifact validation and playback | Calls A runner/target resolution; reads A metrics/intervals; no second policy, timing model or evaluator |
-| [C — Experiment / UX Integration](issues/M1_C_EXPERIMENT_UX.md) | 27-target evaluator, pair index/aggregates, comparison endpoint/UI, result-to-run linkage, full M1 demo | Calls A runner for every slot and B viewer for every replay; no duplicate simulation or per-run metric formulas |
+| [A — Domain / DES](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/issues/5) | Fixture, state/claims, policies, DES phases, single-trial runner, target resolution, recorder, per-run metrics, versioned artifact contract | No HTTP, renderer, Compare All aggregator or comparison UI |
+| [B — 3D / Replay](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/issues/6) | Thin trial/artifact HTTP bridge, single-workspace 3D, target controls, single-trial results, artifact validation and playback | Calls A runner/target resolution; reads A metrics/intervals; no second policy, timing model or evaluator |
+| [C — Experiment / UX Integration](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/issues/7) | 27-target evaluator, pair index/aggregates, comparison endpoint/UI, result-to-run linkage, full M1 demo | Calls A runner for every slot and B viewer for every replay; no duplicate simulation or per-run metric formulas |
 
 A versions its serialization and supplies real artifacts sufficient for B's renderer and C's metrics. At minimum this includes manifest/config/identity, ordered boundary snapshots, decisions/candidates, planned/actual phase intervals and pose endpoints, typed outcomes, validity, per-run metrics and event references (§7). B must not infer missing paths, durations, custody or completion from policy names. If evidence is insufficient, fix A's recorder/contract with a focused correction before accepting B; do not add a frontend simulator.
 
