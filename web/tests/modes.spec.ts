@@ -76,3 +76,31 @@ test('partial S2 task stops at observed prefix; unverified replay preserves read
   await expect(page.locator('#replayStatus')).toContainText('無法重播');await expect(page.locator('#play')).toBeDisabled();await page.locator('#closeScene').click();
   await expect(page.locator('#taskTable tbody tr')).toHaveCount(2);
 });
+
+test('factor design rebinds 31-bin replay and supports 500 tasks in the same workflow',async({page})=>{
+  test.setTimeout(90000);
+  await page.goto('/');await page.locator('#caseId').selectOption('O86');await page.locator('#taskCount').fill('3');
+  await page.locator('#run').click();await expect(page.locator('#taskTable tbody tr')).toHaveCount(3);
+  await expect(page.locator('#scenarioLabel')).toContainText('31 bins');
+  await page.locator('[data-task-replay="nearest_stack_v1"]').click();await expect(page.locator('#replayStatus')).toContainText('本次任務');
+  await expect(page.locator('#viewport canvas')).toHaveCount(1);await page.locator('#closeScene').click();
+  await page.reload();await expect(page.locator('#caseId')).toHaveValue('O86');
+  await page.locator('#caseId').selectOption('H500');await expect(page.locator('#taskCount')).toHaveValue('500');
+  await page.locator('#run').click();await expect(page.locator('#taskTable tbody tr')).toHaveCount(500,{timeout:60000});
+  await expect(page.locator('#overallTable')).toContainText('500 / 500');
+});
+
+test('matrix overview selects case and seed and reopens the selected trajectory',async({page})=>{
+  const native=JSON.parse(execFileSync('./.venv/bin/python3',['-c',"import json,tempfile; from asrs.s2_study import evaluate_matrix; from asrs.s2 import read_result; root=tempfile.mkdtemp(); m=evaluate_matrix(root,seeds=[0,1],case_ids=['O50','Reference'],tasks=2); print(json.dumps({'matrix':m,'runs':[read_result(slot['run_id'],root) for e in m['studies'] for slot in e['study']['slots']]}))"],{cwd:'..',encoding:'utf8'}));
+  await page.route('**/api/s2/studies/'+native.matrix.experiment_id,route=>route.fulfill({json:native.matrix}));
+  for(const r of native.runs)await page.route('**/api/s2/runs/'+r.run_id,route=>route.fulfill({json:r}));
+  await page.goto('/?matrix='+native.matrix.experiment_id);await expect(page.locator('#factorOverview')).toContainText('95%');
+  await page.locator('[data-case="Reference"]').click();await expect(page.locator('#caseId')).toHaveValue('Reference');
+  await page.locator('[data-trajectory="1"]').click();await expect(page.locator('#context')).toContainText('seed 1');
+  expect(page.url()).toContain('matrix=');expect(page.url()).toContain('case=Reference');
+  await page.reload();await expect(page.locator('#context')).toContainText('seed 1');await expect(page.locator('#taskTable tbody tr')).toHaveCount(2);
+  const missing=native.matrix.studies[1].study.pairs[1].slots[0].run_id;
+  await page.route('**/api/s2/runs/'+missing,route=>route.fulfill({status:404,json:{detail:'unavailable_s2_result'}}));
+  await page.reload();await expect(page.locator('#studyOverview')).toBeVisible();
+  await expect(page.locator('#studyFinding')).toContainText('2 / 2');await expect(page.locator('#studyTable')).toContainText('子結果目前不可用');
+});

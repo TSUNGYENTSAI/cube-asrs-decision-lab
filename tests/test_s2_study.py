@@ -64,7 +64,7 @@ def test_s2_api_compact_replay_and_busy(tmp_path, monkeypatch):
     results = [client.get('/api/s2/runs/'+slot['run_id']).json() for slot in pair['slots']]
     assert results[0]['specification']['workload'] == results[1]['specification']['workload']
     assert all(len(run['tasks']) == 3 for run in results)
-    assert client.post('/api/s2/comparisons',json={'tasks':101}).status_code == 422
+    assert client.post('/api/s2/comparisons',json={'tasks':501}).status_code == 422
     multi = client.post('/api/s2/comparisons',json={'seeds':[3,4],'tasks':2})
     assert multi.status_code == 200 and multi.json()['seeds'] == [3,4]
     assert multi.json()['summary']['valid_pairs'] == 2

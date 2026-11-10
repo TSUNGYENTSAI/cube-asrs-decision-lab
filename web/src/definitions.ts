@@ -1,5 +1,5 @@
 // Small local drafts; execution receives a detached definition, native results stay on the backend.
-export type Definition = {schema:'asrs-experiment-definition-v1';mode:'independent'|'persistent';target:string;tasks:number;seeds:number[];scenario:'m1-grid27-v1';treatments:['nearest_stack_v1','emptiest_stack_v1']};
+export type Definition = {schema:'asrs-experiment-definition-v1';mode:'independent'|'persistent';target:string;tasks:number;seeds:number[];scenario:'m1-grid27-v1';case_id?:string;treatments:['nearest_stack_v1','emptiest_stack_v1']};
 export type SavedDefinition = {id:string;name:string;definition:Definition;resultUrl?:string};
 const key='asrs-workbench-definitions';
 export function readDefinitions():SavedDefinition[]{
