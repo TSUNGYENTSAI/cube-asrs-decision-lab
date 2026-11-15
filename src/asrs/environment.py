@@ -9,8 +9,8 @@ from hashlib import sha256
 from pathlib import Path
 from types import MappingProxyType
 
-from .domain import POLICIES, Rejected, digest, ordered_candidates
-from .policies import observe, select
+from .domain import POLICIES, S2_POLICIES, RANDOM_POLICY, Rejected, digest, ordered_candidates
+from .policies import observe, select_policy
 from .s2 import _start_trajectory, implementation_identity, make_spec
 
 ACTIONS = tuple(f'S{i}' for i in range(9))
@@ -31,6 +31,7 @@ class PolicyIdentity:
     implementation: str
     # Reserved provenance hook for later frozen models; no inference is performed.
     checkpoint_digest: str | None = None
+    selection_seed: int | None = None
 
     def __post_init__(self):
         if not isinstance(self.id, str) or not isinstance(self.implementation, str) or not self.id or not self.implementation:
@@ -63,13 +64,16 @@ class Transition:
 
 class BaselinePolicy:
     """Delegate ranking and selection to the existing Domain/policies functions."""
-    def __init__(self, policy=POLICIES[0]):
-        if policy not in POLICIES:
+    def __init__(self, policy=POLICIES[0], *, policy_seed=0):
+        if policy not in S2_POLICIES:
             raise Rejected('unknown_policy')
+        if not isinstance(policy_seed, int) or isinstance(policy_seed, bool) or policy_seed < 0:
+            raise Rejected('invalid_policy_seed')
         self.policy = policy
+        self.policy_seed = policy_seed
         files = ('domain.py', 'policies.py', 'environment.py')
         self.identity = PolicyIdentity(policy, digest({
-            p: sha256(Path(__file__).with_name(p).read_bytes()).hexdigest() for p in files}))
+            p: sha256(Path(__file__).with_name(p).read_bytes()).hexdigest() for p in files}), selection_seed=policy_seed if policy == RANDOM_POLICY else None)
 
     def __call__(self, context):
         sx, sy = context.state['robot']['xy']
@@ -79,14 +83,15 @@ class BaselinePolicy:
             candidates.append({'stack': name, 'rank': rank,
                                'free': 4-len(context.state['stacks'][name]),
                                'distance': abs(sx-rank % 3)+abs(sy-rank // 3)})
-        return select(observe(context.revision, ordered_candidates(candidates, self.policy)))[0]
+        return select_policy(observe(context.revision, ordered_candidates(candidates, self.policy)),
+                             self.policy, self.policy_seed)[0]
 
 
 class RelocationEnvironment:
     def __init__(self, identity: PolicyIdentity, *, horizon_ms=10_000_000, wall_seconds=60):
         if not isinstance(identity, PolicyIdentity):
             raise TypeError('PolicyIdentity required')
-        if identity.id in POLICIES and identity != BaselinePolicy(identity.id).identity:
+        if identity.id in S2_POLICIES and identity != BaselinePolicy(identity.id, policy_seed=identity.selection_seed if identity.selection_seed is not None else 0).identity:
             raise Rejected('reserved_baseline_identity_mismatch')
         self._identity = identity
         self._horizon, self._wall = horizon_ms, wall_seconds
@@ -97,9 +102,10 @@ class RelocationEnvironment:
         # Baseline ordering preserves the historical event serialization exactly.
         # Custom policies use stable Nearest ordering solely in private event data;
         # their artifacts always carry the supplied custom identity and own schema.
-        ordering = self._identity.id if self._identity.id in POLICIES else POLICIES[0]
+        ordering = self._identity.id if self._identity.id in S2_POLICIES else POLICIES[0]
         self._spec = make_spec(scenario=resolved_scenario, workload=workload, policy=ordering,
-                               horizon=self._horizon, wall_budget=self._wall)
+                               horizon=self._horizon, wall_budget=self._wall,
+                               policy_seed=self._identity.selection_seed or 0)
         self._context = None
         self._actions = []
         self._intervals = []
@@ -108,7 +114,7 @@ class RelocationEnvironment:
         self._result = None
         self._env, self._world, self._executor, self._advance, self._finish = _start_trajectory(
             self._spec, decision=self._pause, observed_stop=self._observed_stop,
-            decision_identity=asdict(self._identity) if self._identity.id not in POLICIES else None)
+            decision_identity=asdict(self._identity) if self._identity.id not in S2_POLICIES else None)
         self._ready = True
         self._advance()
         elapsed = int(self._env.now())
@@ -135,6 +141,12 @@ class RelocationEnvironment:
         if not isinstance(destination_stack_id, str) or destination_stack_id not in context.legal_candidates:
             return Transition(context, 0, 'illegal_action', 'noncandidate')
         self._world.validate_proposal(context.source, destination_stack_id, context.revision)
+        if self._identity.id in S2_POLICIES:
+            candidates = ordered_candidates(self._world.candidates(context.source)[0], self._identity.id)
+            expected, _ = select_policy(observe(context.revision, candidates), self._identity.id,
+                                        self._identity.selection_seed or 0)
+            if destination_stack_id != expected:
+                return Transition(context, 0, 'policy_mismatch', 'reserved_policy_action_mismatch')
         self._actions.append({'time_ms': context.time_ms, 'revision': context.revision,
                               'destination': destination_stack_id})
         self._destination, self._context_revision = destination_stack_id, context.revision
@@ -176,8 +188,8 @@ class RelocationEnvironment:
         return deepcopy(self._result)
 
 
-def run_baseline(scenario, workload, policy=POLICIES[0]):
-    adapter = BaselinePolicy(policy)
+def run_baseline(scenario, workload, policy=POLICIES[0], *, policy_seed=0):
+    adapter = BaselinePolicy(policy, policy_seed=policy_seed)
     env = RelocationEnvironment(adapter.identity)
     transition = env.reset(scenario, workload)
     while transition.context is not None:
@@ -205,8 +217,8 @@ def replay_actions(episode):
         if c is None or c.time_ms != action['time_ms'] or c.revision != action['revision']:
             raise Rejected('recorded_action_context_mismatch')
         transition = env.step(action['destination'])
-        if transition.outcome == 'illegal_action':
-            raise Rejected('recorded_illegal_action')
+        if transition.outcome in ('illegal_action', 'policy_mismatch'):
+            raise Rejected('recorded_'+transition.outcome)
     if transition.context is not None:
         raise Rejected('recorded_actions_exhausted')
     result = env.result

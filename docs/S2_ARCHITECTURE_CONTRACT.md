@@ -128,7 +128,7 @@ Trade-off: compact durable evidence reduces storage coupling but requires histor
 
 ## 6. Current integration and checks
 
-The [comparison workspace](COMPARISON_WORKSPACE.md) is the browser entry point. `POST /api/s2/comparisons` accepts a seed list and 1–100 tasks and calls the existing paired evaluator. Both policies share the same saved workload and controls. The existing multi-seed CLI/API study remains available. The browser starts multi-seed results at Study Overview, displaying paired mean and SD across valid trajectories, then opens one trajectory for task diagnostics.
+The [comparison workspace](COMPARISON_WORKSPACE.md) is the browser entry point. `POST /api/s2/comparisons` accepts a seed list and 1–500 tasks and calls the existing paired evaluator. All selected policies share the same saved workload and physical controls. Optional `include_random` adds `random_legal_stack_v1` with an independent nonnegative `policy_seed`; Random − Nearest eligibility/statistics are separate from the original heuristic pair. M1 and the controlled S2.5 matrix remain two-policy studies. The existing multi-seed CLI/API study remains available. The browser starts multi-seed results at Study Overview, displaying paired mean and SD across valid trajectories, then opens one trajectory for task diagnostics.
 
 The focused browser check runs a real 100-task comparison, reads paired rows and both curves, verifies desktop viewport fit, replays the selected task under both policies to its recorded end, and reopens the saved result. Existing Python checks cover runtime determinism, pairing, failures, denominators and backend replay. [README](../README.md) lists the current commands. Old standalone-page browser checks and instructions have been removed.
 

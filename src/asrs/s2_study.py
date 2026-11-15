@@ -8,7 +8,7 @@ import statistics
 import time
 import tracemalloc
 import uuid
-from .domain import POLICIES, canonical, digest
+from .domain import POLICIES, S2_POLICIES, RANDOM_POLICY, canonical, digest
 from .artifacts import ArtifactError, publish_json
 from .s2 import make_spec, run_trajectory, save_result, read_result, validate_result, wire_numbers
 
@@ -30,12 +30,12 @@ def validate_pair(left, right):
         raise ArtifactError('s2_pair_controls_mismatch')
 
 
-def profile_workload(tasks=100, *, scenario=None, workload=None, provenance=None):
+def profile_workload(tasks=100, *, scenario=None, workload=None, provenance=None, policies=POLICIES, policy_seed=0):
     measurements = []
-    for policy in POLICIES:
+    for policy in policies:
         # Profiling bootstrap only. Study budgets below are derived from these
         # measurements, not inherited from M1 or treated as operating objectives.
-        spec = make_spec(seed=provenance['seed'] if provenance else 0, tasks=tasks, policy=policy, horizon=100_000_000, wall_budget=600, scenario=scenario, workload=workload, provenance=provenance)
+        spec = make_spec(seed=provenance['seed'] if provenance else 0, tasks=tasks, policy=policy, horizon=100_000_000, wall_budget=600, scenario=scenario, workload=workload, provenance=provenance, policy_seed=policy_seed)
         start = time.monotonic()
         result = run_trajectory(spec)
         headless_wall = time.monotonic()-start
@@ -69,8 +69,11 @@ def profile_workload(tasks=100, *, scenario=None, workload=None, provenance=None
 
 def evaluate_s2(root='artifacts', *, seeds=range(10), tasks=100, profiling=None,
                 horizon=None, wall_budget=None, reverse=False, run_fn=run_trajectory, read_fn=read_result,
-                scenario=None, workloads=None, provenance=None, plan=None):
+                scenario=None, workloads=None, provenance=None, plan=None, policies=POLICIES, policy_seed=0):
     seeds = list(seeds)
+    policies = tuple(policies)
+    if policies not in (POLICIES, S2_POLICIES):
+        raise ArtifactError('unsupported_comparison_treatments')
     if not seeds or len(set(seeds)) != len(seeds):
         raise ArtifactError('invalid_s2_seeds')
     if workloads is not None:
@@ -78,21 +81,21 @@ def evaluate_s2(root='artifacts', *, seeds=range(10), tasks=100, profiling=None,
         validate_design(scenario, workloads, provenance, seeds, tasks)
     elif scenario is not None or provenance is not None:
         raise ArtifactError('explicit_study_requires_resolved_workloads')
-    if plan is not None and plan.get('treatments') != list(POLICIES):
+    if plan is not None and plan.get('treatments') != list(policies):
         raise ArtifactError('unsupported_comparison_treatments')
     if horizon is None or wall_budget is None:
-        profiling = profile_workload(tasks, scenario=scenario, workload=workloads[seeds[0]] if workloads is not None else None, provenance=provenance[seeds[0]] if provenance is not None else None) if profiling is None else profiling
+        profiling = profile_workload(tasks, scenario=scenario, workload=workloads[seeds[0]] if workloads is not None else None, provenance=provenance[seeds[0]] if provenance is not None else None, policies=policies, policy_seed=policy_seed) if profiling is None else profiling
         horizon = profiling['study_stops']['horizon_ms']
         wall_budget = profiling['study_stops']['wall_seconds']
     slots, results = [], {}
-    requests = [(seed, policy) for seed in seeds for policy in POLICIES]
+    requests = [(seed, policy) for seed in seeds for policy in policies]
     if reverse:
         requests.reverse()
     seen = set()
     for seed, policy in requests:
         spec = make_spec(seed, policy, tasks=tasks, horizon=horizon, wall_budget=wall_budget, scenario=scenario,
                          workload=workloads[seed] if workloads is not None else None,
-                         provenance=provenance[seed] if provenance is not None else None)
+                         provenance=provenance[seed] if provenance is not None else None, policy_seed=policy_seed)
         slot = {'seed': seed, 'policy': policy, 'run_id': None, 'outcome': 'model_error',
                 'reason': None, 'eligible': False, 'available': False, 'result_digest': None, 'summary': None}
         try:
@@ -116,7 +119,7 @@ def evaluate_s2(root='artifacts', *, seeds=range(10), tasks=100, profiling=None,
         except Exception as error:
             slot.update(outcome='model_error', reason=f'{type(error).__name__}: {error}')
         slots.append(slot)
-    slots.sort(key=lambda s: (seeds.index(s['seed']), POLICIES.index(s['policy'])))
+    slots.sort(key=lambda s: (seeds.index(s['seed']), policies.index(s['policy'])))
     pairs = []
     for seed in seeds:
         members = [next(s for s in slots if s['seed'] == seed and s['policy'] == p) for p in POLICIES]
@@ -128,13 +131,26 @@ def evaluate_s2(root='artifacts', *, seeds=range(10), tasks=100, profiling=None,
                 reasons.append(str(error))
         eligible = not reasons
         left, right = (s['summary'] for s in members)
+        contrasts = []
+        if RANDOM_POLICY in policies:
+            random_slot = next(s for s in slots if s['seed'] == seed and s['policy'] == RANDOM_POLICY)
+            random_reasons = [f"{s['policy']}: {s['outcome']} ({s['reason']})" for s in (members[0],random_slot) if not s['eligible']]
+            if not random_reasons:
+                a,b = results[(seed,POLICIES[0])],results[(seed,RANDOM_POLICY)]
+                controls = lambda spec: {k:v for k,v in spec.items() if k not in ('policy','policy_seed')}
+                if a['run_id'] == b['run_id'] or controls(a['specification']) != controls(b['specification']):
+                    random_reasons.append('s2_random_controls_mismatch')
+            contrasts.append({'policy':RANDOM_POLICY,'reference':POLICIES[0],
+                'eligible':not random_reasons, 'excluded_reasons':random_reasons,
+                'delta_ms':random_slot['summary']['completion_ms']-left['completion_ms'] if not random_reasons else None})
+            members.append(random_slot)
         pairs.append({'seed': seed, 'eligible': eligible, 'excluded_reasons': reasons,
                       'delta_ms': right['completion_ms']-left['completion_ms'] if eligible else None,
                       'delta_blockers': right['blocker_relocations']-left['blocker_relocations'] if eligible else None,
-                      'slots': members})
+                      'slots': members, 'contrasts':contrasts})
     index = {'schema': 'asrs-s2-study-v1', 'experiment_id': str(uuid.uuid4()),
              'design': {'scenario': scenario, 'provenance': {str(k):v for k,v in provenance.items()} if provenance else None, 'comparison_plan': plan},
-             'tasks_per_trajectory': tasks, 'seeds': seeds, 'policies': list(POLICIES),
+             'tasks_per_trajectory': tasks, 'seeds': seeds, 'policies': list(policies),
              'stops': {'horizon_ms': horizon, 'wall_seconds': wall_budget}, 'profiling': profiling,
              'slots': slots, 'pairs': pairs,
              'summary': {'planned_trajectories': len(requests), 'planned_pairs': len(seeds),
@@ -143,7 +159,8 @@ def evaluate_s2(root='artifacts', *, seeds=range(10), tasks=100, profiling=None,
                          'outcomes': dict(Counter(s['outcome'] for s in slots)),
                          'noncompleted_trajectories': sum(not s['eligible'] for s in slots),
                          'delta_ms': paired_stats([p['delta_ms'] for p in pairs if p['eligible']]),
-                         'delta_blockers': paired_stats([p['delta_blockers'] for p in pairs if p['eligible']])}}
+                         'delta_blockers': paired_stats([p['delta_blockers'] for p in pairs if p['eligible']]),
+                         'contrasts':{p:paired_stats([c['delta_ms'] for row in pairs for c in row['contrasts'] if c['policy']==p and c['eligible']]) for p in policies if p not in POLICIES}}}
     index = wire_numbers(index)
     index['artifact_digest'] = digest(index)
     publish_json(Path(root)/'s2-studies'/f"{index['experiment_id']}.json", index)

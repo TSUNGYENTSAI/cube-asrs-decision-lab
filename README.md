@@ -1,6 +1,6 @@
 # Cube-ASRS Decision Lab
 
-A personal lab for comparing synthetic top-access retrieval policies. Python/salabim runs the simulation; the TypeScript interface compares Nearest and Emptiest on the same ordered workload.
+A personal lab for comparing synthetic top-access retrieval policies. Python/salabim runs the simulation; the TypeScript interface compares policies on the same ordered workload. Persistent Tasks offers Nearest, Emptiest and seeded Random legal-stack selection; Independent Retrieval and the controlled S2.5 matrix retain the original heuristic pair.
 
 ## Unified experiment workspace
 
@@ -9,7 +9,7 @@ The current **Experiment Workbench MVP** has two modes in the same blue three-co
 - **Independent Retrieval:** choose a Bin or all 27 Targets. Each policy starts from a fresh World and finishes at workstation Release; no return or final retract.
 - **Persistent Tasks:** choose 1–500 requests and 1–10 consecutive Seeds. Each policy follows the same ordered workload per Seed, including return and final retract; inventory evolves between tasks.
 
-Both modes compare Nearest and Emptiest together, with results first and 3D loaded only on demand. These controls are the current MVP, not the long-term Workbench boundary or a claim of completed Phase A. [Current behavior and limits](docs/COMPARISON_WORKSPACE.md).
+Both modes compare Nearest and Emptiest together; Persistent Tasks includes Random by default (optional checkbox and independent policy seed), with results first and 3D loaded only on demand. These controls are the current MVP, not the long-term Workbench boundary or a claim of completed Phase A. [Current behavior and limits](docs/COMPARISON_WORKSPACE.md).
 
 ## Start the workspace
 
@@ -35,12 +35,14 @@ For remote access, open `http://<server-ip>:5173` from your browser. Vite listen
 
 ## Run and read a comparison
 
-1. Choose **Experiment Mode**. Select the M1 Target / all Targets, or configure persistent Task count, starting Seed and Seed count. Click **執行兩種策略** once.
+1. Choose **Experiment Mode**. Select the M1 Target / all Targets, or configure persistent Task count, starting Seed and Seed count. Click **執行三種策略** (Persistent with Random) or **執行兩種策略** once.
 2. For independent retrievals, compare fixed Target costs and paired differences. For multiple Seeds, start with **Study Overview**, read valid trajectory pairs, mean difference and cross-Seed SD, then open a **Selected Trajectory**. With fewer than two valid pairs, SD is unavailable.
 3. Select a Target / Task to inspect actual depth, stack, relocations and cost breakdown. Persistent Task differences are diagnostic: the Worlds and robot positions may already differ. The whole trajectory is the main paired result. Reading starts in request order; largest-gap sorting is optional.
 4. Open **本次 3D** under either policy. Replay ends at that case's recorded boundary and labels interrupted stops explicitly. Switching policy keeps the same selected case. Unverified replay is blocked while saved costs remain readable.
 5. Under **保存 / 重開實驗設計**, save an unexecuted local draft, reload a copy for edits, or open its original execution. Each execution saves a detached configuration snapshot and a result reference; this is minimal local definition storage, not complete revision management.
 6. Current saved-result references: `?retrieval=` for independent target results, `?targets=` for all-target evaluation, and `?comparison=` for persistent-task studies. Obsolete URLs, page redirects and archived data are removed; no migration or compatibility layer is provided.
+
+Random uses its own nonnegative policy seed, independently of the workload seed. Reopening saved results retains that seed. The cumulative chart and task/replay panels show all selected policies; the task difference chart remains explicitly Emptiest − Nearest. Random − Nearest has its own eligibility and cross-seed statistics, so a missing Random result does not erase the original heuristic pair or become zero cost.
 
 A 100-task sequence is one trajectory per policy, not 100 independent statistical replicates. Incomplete results retain failure reasons and cannot produce an overall winner. M1 and S2 keep separate native formats and lifecycle semantics; Tasks=1 is not M1.
 

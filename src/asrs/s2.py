@@ -15,7 +15,7 @@ import subprocess
 import time
 import uuid
 import salabim as sim
-from .domain import World, Rejected, POLICIES, fixture, canonical, digest
+from .domain import World, Rejected, POLICIES, S2_POLICIES, RANDOM_POLICY, fixture, canonical, digest
 from .runtime import Executor, StopRun
 from .artifacts import ArtifactError, publish_json
 
@@ -52,7 +52,7 @@ def wire_numbers(value):
 
 
 def make_spec(seed=0, policy=POLICIES[0], *, tasks=100, workload=None,
-              scenario=None, horizon=10_000_000, wall_budget=60, provenance=None):
+              scenario=None, horizon=10_000_000, wall_budget=60, provenance=None, policy_seed=0):
     config = deepcopy(fixture() if scenario is None else scenario)
     bins = World(config).bin_ids
     rng = random.Random(seed)
@@ -66,6 +66,8 @@ def make_spec(seed=0, policy=POLICIES[0], *, tasks=100, workload=None,
             'digests': 'sha256-canonical-events-state-metrics-v1',
             'stops': {'horizon_ms': horizon, 'wall_seconds': wall_budget},
             'implementation': implementation_identity()}
+    if policy == RANDOM_POLICY:
+        spec['policy_seed'] = policy_seed
     if provenance is not None:
         spec['design'] = deepcopy(provenance)
     validate_spec(spec)
@@ -74,10 +76,16 @@ def make_spec(seed=0, policy=POLICIES[0], *, tasks=100, workload=None,
 
 def validate_spec(spec):
     try:
-        if spec['schema'] != 'asrs-s2-spec-v1' or spec['policy'] not in POLICIES or spec['return_strategy'] != RETURN_RULE:
+        if spec['schema'] != 'asrs-s2-spec-v1' or spec['policy'] not in S2_POLICIES or spec['return_strategy'] != RETURN_RULE:
             raise Rejected('unsupported_s2_treatment')
         if spec['lifecycle'] != 's2-retrieve-return-retract-v1' or spec['metrics'] != 's2-metrics-v1' or spec['digests'] != 'sha256-canonical-events-state-metrics-v1':
             raise Rejected('unsupported_s2_definition')
+        if spec['policy'] == RANDOM_POLICY:
+            seed = spec.get('policy_seed')
+            if not isinstance(seed, int) or isinstance(seed, bool) or seed < 0:
+                raise Rejected('invalid_policy_seed')
+        elif 'policy_seed' in spec:
+            raise Rejected('unexpected_policy_seed')
         world = World(spec['scenario'])
         requests = spec['workload']
         if not isinstance(requests, list) or not 1 <= len(requests) <= 1000 or any(b not in world.bin_ids for b in requests):
@@ -203,7 +211,7 @@ def _start_trajectory(spec, *, trace=False, proposal=None, observed_stop=None, d
                         started=started, horizon=spec['stops']['horizon_ms'],
                         wall_budget=float('inf') if observed_stop else spec['stops']['wall_seconds'],
                         intervals=intervals, phase_done=phase_done, action=action,
-                        check_wall_after=False, decision=decision, decision_identity=decision_identity)
+                        check_wall_after=False, decision=decision, decision_identity=decision_identity, policy_seed=spec.get('policy_seed', 0))
 
     initialized = False
 

@@ -213,3 +213,34 @@ def test_custom_actions_drive_authoritative_physics_without_baseline_selection()
     assert episode['digests']['events'] != canonical['digests']['events']  # custom provenance
     assert episode['actions'] != run_baseline(fixture(),['B00','B03','B26'])['actions']
     assert replay_actions(episode)['digests'] == episode['digests']
+
+
+@pytest.mark.parametrize('policy', POLICIES)
+def test_reserved_policy_rejects_legal_but_misattributed_action_atomically(policy):
+    adapter = BaselinePolicy(policy)
+    env = RelocationEnvironment(adapter.identity)
+    t = env.reset(fixture(), ['B00'])
+    c = t.context
+    expected = adapter(c)
+    wrong = next(s for s in c.legal_candidates if s != expected)
+    snapshot, now, actions = env._world.snapshot(), env._env.now(), list(env._actions)
+    rejected = env.step(wrong)
+    assert rejected.outcome == 'policy_mismatch'
+    assert rejected.reason == 'reserved_policy_action_mismatch'
+    assert rejected.context is c and rejected.elapsed_ms == 0
+    assert env._world.snapshot() == snapshot and env._env.now() == now
+    assert env._actions == actions
+    env.step(expected)
+    assert env._actions[0]['destination'] == expected
+
+
+def test_replay_rejects_rehashed_legal_action_under_reserved_policy_identity():
+    adapter = BaselinePolicy()
+    env = RelocationEnvironment(adapter.identity)
+    c = env.reset(fixture(), ['B00']).context
+    wrong = next(s for s in c.legal_candidates if s != adapter(c))
+    result = run_baseline(fixture(), ['B00'])
+    result['actions'][0]['destination'] = wrong
+    result['episode_digest'] = digest({k:v for k,v in result.items() if k != 'episode_digest'})
+    with pytest.raises(Rejected, match='recorded_policy_mismatch'):
+        replay_actions(result)

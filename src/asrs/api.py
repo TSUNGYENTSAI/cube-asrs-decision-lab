@@ -95,7 +95,7 @@ class S2Request(BaseModel):
     model_config = ConfigDict(extra='forbid')
     seed: int = 0
     tasks: int = Field(default=100, ge=1, le=500)
-    policy: Literal['nearest_stack_v1', 'emptiest_stack_v1'] = 'nearest_stack_v1'
+    policy: Literal['nearest_stack_v1', 'emptiest_stack_v1', 'random_legal_stack_v1'] = 'nearest_stack_v1'
 
 
 @app.post('/api/s2/trajectories')
@@ -153,6 +153,8 @@ class S2ComparisonRequest(BaseModel):
     seeds: list[int] = Field(default_factory=lambda: [0], min_length=1, max_length=10)
     tasks: int = Field(default=100, ge=1, le=500)
     case_id: Literal['legacy','O50','Reference','O86','Skew','H500'] = 'legacy'
+    include_random: bool = False
+    policy_seed: int = Field(default=0, ge=0)
 
 
 @app.post('/api/s2/comparisons')
@@ -164,6 +166,8 @@ def s2_comparison(request: S2ComparisonRequest):
         raise HTTPException(422, 'seeds must be unique')
     with execution():
         try:
+            from .domain import POLICIES, S2_POLICIES
+            policies = S2_POLICIES if request.include_random else POLICIES
             inputs = {}
             if request.case_id != 'legacy':
                 from .study_design import resolve_case
@@ -171,8 +175,8 @@ def s2_comparison(request: S2ComparisonRequest):
                 inputs = {'scenario':designs[seeds[0]]['scenario'],
                           'workloads':{s:d['workload'] for s,d in designs.items()},
                           'provenance':{s:d['provenance'] for s,d in designs.items()},
-                          'plan':{'treatments':['nearest_stack_v1','emptiest_stack_v1'], 'case_id':request.case_id}}
-            return evaluate_s2(artifact_root(), seeds=seeds, tasks=request.tasks, **inputs)
+                          'plan':{'treatments':list(policies), 'case_id':request.case_id}}
+            return evaluate_s2(artifact_root(), seeds=seeds, tasks=request.tasks, policies=policies, policy_seed=request.policy_seed, **inputs)
         except ArtifactError as error:
             raise HTTPException(500, {'outcome': 'artifact_error', 'reason': str(error)}) from error
 

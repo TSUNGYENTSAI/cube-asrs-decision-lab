@@ -9,7 +9,8 @@ custody, metrics and event hashing remain in the shared simulation.
 ## Minimal use
 
 From the repository root, install the locked runtime with `uv sync --locked --extra dev`.
-The same interface runs either baseline (change `POLICIES[0]` to `POLICIES[1]`):
+The same interface runs either heuristic (change `POLICIES[0]` to `POLICIES[1]`);
+`BaselinePolicy("random_legal_stack_v1", policy_seed=0)` runs the third baseline:
 
 ```python
 from asrs.domain import POLICIES
@@ -28,14 +29,20 @@ print(episode['summary']['completion_ms'])
 assert replay_actions(episode)['digests'] == episode['digests']
 ```
 
-`run_baseline(scenario, workload, policy_id)` is the equivalent convenience
-function. Both adapters call the existing `ordered_candidates` / `observe` /
-`select` functions, including their original deterministic tie-breaks.
+`run_baseline(scenario, workload, policy_id, policy_seed=0)` is the equivalent convenience
+function. Heuristic adapters call the existing `ordered_candidates` / `observe` /
+`select` functions, including their original deterministic tie-breaks. Random uses the shared
+`select_policy` function in both the environment and canonical S2.
 
 For a custom caller, supply `PolicyIdentity('my-policy-v1', 'implementation-hash')`
 and choose a legal destination from each context. The optional
 `checkpoint_digest` records a future frozen checkpoint identity; it performs no
-inference. Reserved baseline IDs require the baseline implementation identity.
+inference. Reserved baseline IDs require the baseline implementation identity and the exact
+policy-selected action at every step. A different legal destination returns
+`policy_mismatch` with the original context, zero elapsed time, and no World or
+action-log mutation. This applies to Nearest, Emptiest and seeded Random.
+Custom choices must use an independent ID. Replay also enforces this constraint,
+so rehashing a legal but misattributed action cannot make it valid.
 
 ## Current observable contract
 
@@ -56,7 +63,7 @@ without a pending decision raises `RuntimeError`.
 
 Transitions expose elapsed **milliseconds**, outcome and reason. Outcomes are
 `decision`, `completed`, `no_legal_move`, `illegal_action`, `simulated_horizon`,
-`wall_time_interruption`, `model_error`, or the underlying `stalled` /
+`wall_time_interruption`, `policy_mismatch`, `model_error`, or the underlying `stalled` /
 `policy_error` if encountered. Invalid resolved inputs raise Domain `Rejected`.
 The wall deadline spans reset through execution, including time spent choosing
 action; a paused caller must resume to observe expiry. It creates no background
@@ -75,6 +82,23 @@ between decisions, and tail runs from the last decision to the stop (including
 retrieval/return/retract). With no decisions, prefix and intervals are empty/zero
 and tail is the entire episode. `['B03']` in the original fixture has tail 21,000
 ms; `['B03','B00']` has prefix 21,000 ms. No reward mapping is imposed.
+
+## Random legal-stack baseline
+
+`random_legal_stack_v1` samples uniformly among current Domain candidates, in
+stable S0–S8 order. It has its own nonnegative `policy_seed`, independent of
+inventory/demand seeds, saved as `selection_seed` in policy identity and
+`policy_seed` in the native S2 spec. The version pins SHA-256 of canonical JSON
+`[policy_id, policy_seed, world_revision, rejection_counter]`, big-endian 256-bit
+rejection sampling, followed by the legal-candidate index. Revision identifies
+each decision; selection is stateless so attribution checks and recorded-action
+replay never advance or share RNG state. It receives no future workload.
+
+The Workbench includes Random by default in ordinary Persistent Tasks and saves
+its seed in experiment definitions/results. The existing paired evaluator adds
+one trajectory per demand seed and a separately validated Random − Nearest
+contrast. The original Nearest/Emptiest pair retains its own eligibility and
+statistics. M1 and S2.5 matrices keep their original two treatments.
 
 ## Saved episodes and replay
 
@@ -160,7 +184,12 @@ finalization; wall throughput varies with host load and is not training/hardware
 throughput. Canonical trace capture is used separately as the acceptance oracle.
 Measured handoff results follow below.
 
-## Executed handoff evidence — 2026-11-15
+## Initial Gate A/B handoff evidence — 2026-11-15
+
+These baseline/profile measurements belong to the initial handoff at `68c4e61`,
+before the subsequent attribution guard and Random addition; they are not a new
+throughput claim for the updated code. Current regression checks revalidate
+parity, and the local three-policy example below uses the updated implementation.
 
 Gate A passed before randomization was implemented (commit `2ed5be7`); the final
 runner again executed Gate A before Gate B. Both policies completed every one of
@@ -201,3 +230,27 @@ there is no performance acceptance threshold. No full event trace is retained
 in the measured environment. The complete validation run passed 112 Python tests,
 7 focused Playwright checks and the production web build. The existing build
 chunk-size and dependency deprecation warnings do not fail these checks.
+
+
+## Review correction and three-policy preview — 2026-11-15
+
+The reserved-policy guard now verifies actual destinations before recording or
+mutating execution. Negative tests cover both heuristic IDs, forged rehashed
+recorded actions, and Random's own declared seed. Custom-ID action streams stay
+usable. Three seeded randomized 100-task Random trajectories match canonical S2
+in tasks, ordered final state and all normalized digests, with both native and
+recorded-action replay verified. Existing Gate A/B parity tests also pass.
+
+The existing full Python suite plus these additions passed **121 tests**. The
+seven existing browser workflows passed with the main workflow extended to all
+three policies; focused follow-up checks also passed saved definitions and the
+new Random-failure case. The production web build passed. These are local
+executions, not independent GitHub CI results. No large benchmark matrix was
+added or rerun for the review correction.
+
+Local preview: Reference, demand seed 0, Random policy seed 0, 100 tasks, all
+three completed. Nearest **4,601,000 ms**, Emptiest **4,692,000 ms**, Random
+**4,713,000 ms**; Random − Nearest **+112,000 ms**. This is one paired scenario,
+not evidence of a general ranking. Saved native runs and the study index live
+under ignored `artifacts/review-three-policies/`; change controls in the running
+Workbench to execute another comparison.
