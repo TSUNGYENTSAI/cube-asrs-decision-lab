@@ -196,7 +196,7 @@ function message(text: string, error = false) {
 async function perform(work: () => Promise<void>) {
   if (busy) return;
   busy = true;
-  for (const id of [
+  const controls = [
     "run",
     "taskCount",
     "workloadSeed",
@@ -208,7 +208,8 @@ async function perform(work: () => Promise<void>) {
     "policySeed",
     "loadDefinition",
     "openDefinitionResult",
-  ])
+  ];
+  for (const id of controls)
     $<HTMLInputElement | HTMLButtonElement>(id).disabled = true;
   try {
     await work();
@@ -216,19 +217,7 @@ async function perform(work: () => Promise<void>) {
     message(error instanceof Error ? error.message : String(error), true);
   } finally {
     busy = false;
-    for (const id of [
-      "run",
-      "taskCount",
-      "workloadSeed",
-      "seedCount",
-      "target",
-      "experimentMode",
-      "caseId",
-      "includeRandom",
-      "policySeed",
-      "loadDefinition",
-      "openDefinitionResult",
-    ])
+    for (const id of controls)
       $<HTMLInputElement | HTMLButtonElement>(id).disabled = false;
     updatePlan();
   }
@@ -927,50 +916,41 @@ async function init() {
   }
   const q = new URLSearchParams(location.search),
     id = q.get("comparison");
-  if (q.has("matrix"))
-    await perform(async () =>
-      loadMatrix(
-        await api(
-          "/persistent/studies/" + encodeURIComponent(q.get("matrix")!),
-        ),
-        q.get("case") ?? undefined,
-        q.has("seed") ? Number(q.get("seed")) : undefined,
-      ),
+  if (q.has("matrix")) {
+    await loadMatrix(
+      await api("/persistent/studies/" + encodeURIComponent(q.get("matrix")!)),
+      q.get("case") ?? undefined,
+      q.has("seed") ? Number(q.get("seed")) : undefined,
     );
-  else if (id)
-    await perform(async () => {
-      await loadComparison(
-        await api("/persistent/studies/" + encodeURIComponent(id)),
-        q.has("seed") ? Number(q.get("seed")) : undefined,
-      );
-      if (!q.has("seed") && study!.pairs.length > 1) showStudy(true);
-    });
-  else if (q.has("targets"))
-    await perform(async () =>
-      loadIndependentEvaluation(
-        await api("/evaluations/" + encodeURIComponent(q.get("targets")!)),
-      ),
+  } else if (id) {
+    await loadComparison(
+      await api("/persistent/studies/" + encodeURIComponent(id)),
+      q.has("seed") ? Number(q.get("seed")) : undefined,
     );
-  else if (q.has("retrieval"))
-    await perform(async () => {
-      const ids = [
-        q.get("retrieval")!,
-        ...(q.get("peer") ? [q.get("peer")!] : []),
-      ];
-      const values = await Promise.all(
-        ids.map(async (id) => {
-          const artifact = await validateArtifact(
-            await api("/runs/" + encodeURIComponent(id)),
-          );
-          if (artifact.manifest.run_id !== id)
-            throw Error("Artifact 身分與引用不符。");
-          return artifact;
-        }),
-      );
-      await loadIndependent(values);
-    });
+    if (!q.has("seed") && study!.pairs.length > 1) showStudy(true);
+  } else if (q.has("targets")) {
+    await loadIndependentEvaluation(
+      await api("/evaluations/" + encodeURIComponent(q.get("targets")!)),
+    );
+  } else if (q.has("retrieval")) {
+    const ids = [
+      q.get("retrieval")!,
+      ...(q.get("peer") ? [q.get("peer")!] : []),
+    ];
+    const values = await Promise.all(
+      ids.map(async (id) => {
+        const artifact = await validateArtifact(
+          await api("/runs/" + encodeURIComponent(id)),
+        );
+        if (artifact.manifest.run_id !== id)
+          throw Error("Artifact 身分與引用不符。");
+        return artifact;
+      }),
+    );
+    await loadIndependent(values);
+  }
 }
-void init().catch((error) => message(String(error), true));
+void perform(init);
 
 const dialog = $<HTMLDialogElement>("sceneDialog");
 function closeScene() {

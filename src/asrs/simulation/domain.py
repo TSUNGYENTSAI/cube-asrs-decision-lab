@@ -101,19 +101,24 @@ class World:
             raise Rejected("invalid_timing_or_model")
         self.check()
 
+    def _state(self):
+        return {
+            "stacks": self.stacks,
+            "robot": self.robot,
+            "ws": self.ws,
+            "claims": self.claims,
+            "locks": self.locks,
+            "active": self.active,
+            "revision": self.revision,
+            "terminal": self.terminal,
+        }
+
     def snapshot(self):
-        return deepcopy(
-            {
-                "stacks": self.stacks,
-                "robot": self.robot,
-                "ws": self.ws,
-                "claims": self.claims,
-                "locks": self.locks,
-                "active": self.active,
-                "revision": self.revision,
-                "terminal": self.terminal,
-            }
-        )
+        return deepcopy(self._state())
+
+    def state_digest(self):
+        # Hash synchronously; only snapshots retained by callers need a copy.
+        return digest(self._state())
 
     def check(self):
         ids = [b for bins in self.stacks.values() for b in bins]

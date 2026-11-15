@@ -116,3 +116,16 @@ The validation script accepts `--scenarios controlled` for controlled cases or
 `--scenarios all` (default) to include randomized inventories. Its generated
 report uses `controlled` and `randomized` groups; these names describe the inputs,
 not historical project stages.
+
+## Execution cost
+
+The step environment uses the headless persistent process. It does not run the
+Workbench's profiling pass, collect a full replay trace, or enable `tracemalloc`.
+Event integrity hashes are computed directly from the current World state;
+retained observations and replay snapshots remain detached copies. This avoids
+copying the whole state solely to hash it at every physical event.
+
+For throughput measurements, time `reset`, repeated `step` calls and final result
+access separately from model inference and diagnostic profiling. Use the actual
+scenario, workload, policy and stopping rules intended for training. A slow
+traced Workbench comparison is not a measurement of headless environment speed.

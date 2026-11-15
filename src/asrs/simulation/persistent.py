@@ -223,7 +223,7 @@ def _start_trajectory(
     # deadline is disabled only for verification, never during ordinary execution.
     def record(kind, pre=None, **fields):
         nonlocal seq
-        snapshot = world.snapshot()
+        snapshot = world.snapshot() if trace else None
         event = {
             "seq": seq,
             "t": int(env.now()),
@@ -231,7 +231,7 @@ def _start_trajectory(
             "task_index": current["index"] if current else None,
             "pre_revision": world.revision if pre is None else pre,
             "post_revision": world.revision,
-            "snapshot_hash": digest(snapshot),
+            "snapshot_hash": digest(snapshot) if trace else world.state_digest(),
             **deepcopy(fields),
         }
         event_hash.update((canonical(event) + "\n").encode())
@@ -440,7 +440,7 @@ def _start_trajectory(
             "observed_stop": cutoff,
             "digests": {
                 "events": event_hash.hexdigest(),
-                "state": digest(world.snapshot()),
+                "state": world.state_digest(),
                 "metrics": digest({"tasks": tasks, "summary": summary}),
             },
             "execution": {"wall_seconds": round(time.monotonic() - started, 6)},

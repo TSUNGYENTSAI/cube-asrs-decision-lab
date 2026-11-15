@@ -39,3 +39,7 @@ Persistent Tasks 左欄加入 Scenario / Demand，Tasks 支援 1–500；五組�
 Study Overview 的跨 Scenario 表顯示每請求 paired effect、條件式 95% seed-block bootstrap CI、有效 n 與相對共用 Reference 的敏感度。各 case 可進入原有 Seed → Trajectory → Task Inspector → 按需 3D；`?matrix=` 加上 `case` / `seed` 可重開。100/500 前綴比較完整每任務 metrics/inventory，不比較短 run 的 terminal digest 和長 run 的非終端 state。時間窗與相對百分比保存在矩陣 analysis。
 
 歷史 eligibility / 成本不因後續 replay 不可用而改寫；replay 當下仍需核對子檔、執行結果與 digest。Reference 僅保存一組，跨 case 對照使用相同 seed block，不增加獨立樣本數。完整矩陣提供個別因素敏感度，不能推論完整 Occupancy × Demand 交互作用或 steady state。
+
+初始化配置與載入引用的已保存結果期間，實驗設定與執行按鈕保持停用，完成後才開放操作，避免使用者修改的設定被尚未完成的載入覆寫。瀏覽器測試刻意延遲配置載入，驗證重開比較結果的這段流程。
+
+實際執行 500-task 的測試使用獨立的 120 秒 response 等待時間，並標記為 slow test；其他流程維持原本的 timeout。這個等待包含 backend profiling，不能當成 training throughput 的衡量標準。

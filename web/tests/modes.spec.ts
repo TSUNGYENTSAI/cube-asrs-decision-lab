@@ -210,7 +210,7 @@ test("partial persistent task stops at observed prefix; unverified replay preser
 test("factor design rebinds 31-bin replay and supports 500 tasks in the same workflow", async ({
   page,
 }) => {
-  test.setTimeout(90000);
+  test.slow(); // Real 500-task execution includes traced profiling for three policies.
   await page.goto("/");
   await page.locator("#caseId").selectOption("O86");
   await page.locator("#taskCount").fill("3");
@@ -221,14 +221,38 @@ test("factor design rebinds 31-bin replay and supports 500 tasks in the same wor
   await expect(page.locator("#replayStatus")).toContainText("本次任務");
   await expect(page.locator("#viewport canvas")).toHaveCount(1);
   await page.locator("#closeScene").click();
+  let releaseFixture!: () => void;
+  const fixtureGate = new Promise<void>((resolve) => {
+    releaseFixture = resolve;
+  });
+  await page.route("**/api/fixture", async (route) => {
+    await fixtureGate;
+    await route.continue();
+  });
   await page.reload();
+  try {
+    await expect(page.locator("#caseId")).toBeDisabled();
+    await expect(page.locator("#run")).toBeDisabled();
+  } finally {
+    releaseFixture();
+  }
+  await expect(page.locator("#run")).toBeEnabled();
   await expect(page.locator("#caseId")).toHaveValue("O86");
   await page.locator("#caseId").selectOption("H500");
   await expect(page.locator("#taskCount")).toHaveValue("500");
+  const response = page.waitForResponse(
+    (response) =>
+      response.url().endsWith("/api/persistent/comparisons") &&
+      response.request().postDataJSON()?.tasks === 500,
+    { timeout: 120000 },
+  );
   await page.locator("#run").click();
-  await expect(page.locator("#taskTable tbody tr")).toHaveCount(500, {
-    timeout: 60000,
-  });
+  const completed = await response;
+  expect(completed.ok()).toBe(true);
+  const result = await completed.json();
+  expect(result.tasks_per_trajectory).toBe(500);
+  expect(result.summary.outcomes).toEqual({ completed: 3 });
+  await expect(page.locator("#taskTable tbody tr")).toHaveCount(500);
   await expect(page.locator("#overallTable")).toContainText("500 / 500");
 });
 

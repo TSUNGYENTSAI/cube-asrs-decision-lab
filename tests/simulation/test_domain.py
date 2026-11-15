@@ -284,3 +284,25 @@ def test_rehashed_broken_phase_evidence_is_rejected():
     )
     with pytest.raises(ArtifactError, match="pose_continuity"):
         validate_artifact(a)
+
+
+def test_live_state_digest_preserves_detached_snapshots():
+    world = World(fixture())
+    initial = world.snapshot()
+    initial_digest = world.state_digest()
+    assert initial_digest == digest(initial)
+    interval = run_trial()["intervals"][0]
+    world.start(interval)
+    active = world.snapshot()
+    assert world.state_digest() == digest(active) != initial_digest
+    world.complete(interval["id"])
+    world.reserve("claim-test", "S0", "S4")
+    saved = world.snapshot()
+    saved_digest = world.state_digest()
+    assert saved_digest == digest(saved)
+    saved["stacks"]["S0"].clear()
+    saved["robot"]["xy"][0] = 99
+    saved["claims"]["claim-test"]["destination"] = "S8"
+    active["active"]["to"]["xy"][0] = 99
+    assert world.state_digest() == saved_digest
+    assert digest(initial) == initial_digest
