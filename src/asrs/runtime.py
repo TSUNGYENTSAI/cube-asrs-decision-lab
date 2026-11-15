@@ -12,7 +12,8 @@ class StopRun(Exception):
 
 class Executor(sim.Component):
     def setup(self, *, world, record, sequence, started, horizon, wall_budget,
-              intervals=None, phase_done=None, stop_at_ws=False, action=None, check_wall_after=True):
+              intervals=None, phase_done=None, stop_at_ws=False, action=None, check_wall_after=True,
+              decision=None):
         self.world, self.config, self.record, self.sequence = world, world.config, record, sequence
         self.started, self.horizon, self.wall_budget = started, horizon, wall_budget
         self.intervals, self.phase_done, self.stop_at_ws = intervals, phase_done, stop_at_ws
@@ -22,6 +23,7 @@ class Executor(sim.Component):
         self.last_interval = None
         self.action = action
         self.check_wall_after = check_wall_after
+        self.decision = decision
 
     def now(self):
         return int(self.env.now())
@@ -121,7 +123,10 @@ class Executor(sim.Component):
                     self.record('decision', decision_id=f'd{count}', source=source, bin=bin_id, candidates=[], excluded=excluded, proposal=None, validation={'accepted': False, 'reason': 'no_legal_destination'})
                     raise StopRun('infeasible', 'no_legal_destination')
                 observation = observe(world.revision, ordered)
-                dest, rev = proposal(observation, observation.candidates) if proposal else select(observation)
+                if self.decision is not None:
+                    dest, rev = yield from self.decision(self, target, source, bin_id)
+                else:
+                    dest, rev = proposal(observation, observation.candidates) if proposal else select(observation)
                 try:
                     world.validate_proposal(source, dest, rev)
                 except Rejected as error:
