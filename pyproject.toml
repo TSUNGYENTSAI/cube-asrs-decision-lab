@@ -9,7 +9,7 @@ web = ["fastapi==0.121.0", "uvicorn==0.38.0"]
 dev = ["pytest==8.4.2", "httpx==0.28.1"]
 
 [project.scripts]
-asrs = "asrs.cli:main"
+asrs = "asrs.interfaces.cli:main"
 
 [build-system]
 requires = ["hatchling==1.27.0"]

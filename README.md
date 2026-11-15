@@ -1,29 +1,40 @@
 # Cube-ASRS Decision Lab
 
-A personal lab for comparing synthetic top-access retrieval policies. Python/salabim runs the simulation; the TypeScript interface compares policies on the same ordered workload. Persistent Tasks offers Nearest, Emptiest and seeded Random legal-stack selection; Independent Retrieval and the controlled S2.5 matrix retain the original heuristic pair.
+A personal research lab for comparing policies in a synthetic top-access storage
+system. Python/salabim owns simulation; the TypeScript Workbench compares matched
+runs and displays backend-verified 3D traces.
 
-## Unified experiment workspace
+## Experiment modes
 
-The current **Experiment Workbench MVP** has two modes in the same blue three-column interface:
+- **Independent Retrieval:** each target/policy starts from a fresh 27-bin World
+  and ends at workstation Release, without return or final retract. Compare one
+  target or all 27 targets under Nearest and Emptiest.
+- **Persistent Tasks:** inventory evolves across retrieval/return/retract tasks.
+  The Workbench supports 1–500 requests and 1–10 seeds, comparing Nearest,
+  Emptiest and optional seeded Random on the same ordered workload.
+- **Controlled sensitivity study:** five fixed occupancy/demand/horizon cases
+  compare the heuristic pair using matched seeds and explicit resolved inputs.
 
-- **Independent Retrieval:** choose a Bin or all 27 Targets. Each policy starts from a fresh World and finishes at workstation Release; no return or final retract.
-- **Persistent Tasks:** choose 1–500 requests and 1–10 consecutive Seeds. Each policy follows the same ordered workload per Seed, including return and final retract; inventory evolves between tasks.
+A persistent trajectory is the paired comparison unit; tasks are correlated
+observations. A one-task persistent trajectory is not an independent retrieval.
+Incomplete results retain failure reasons and do not imply an overall winner.
+The current controls are implemented scope, not permanent product boundaries.
 
-Both modes compare Nearest and Emptiest together; Persistent Tasks includes Random by default (optional checkbox and independent policy seed), with results first and 3D loaded only on demand. These controls are the current MVP, not the long-term Workbench boundary or a claim of completed Phase A. [Current behavior and limits](docs/COMPARISON_WORKSPACE.md).
+## Start
 
-## Start the workspace
-
-Requirements: Python 3.12+, uv, Node 22.12+ (validated on Python 3.12.3 / Node 24.21.0).
+Requires Python 3.12+, uv and Node 22.12+.
 
 ```bash
 ./scripts/start-review.sh
 ```
 
-Open the [ASRS Research Lab](http://localhost:5173). This starts the local backend at port 8000 and Vite at 5173; Ctrl-C stops the backend started by this script. To run them separately, use two terminals:
+Open [ASRS Research Lab](http://localhost:5173). The script starts the backend on
+loopback port 8000 and Vite on port 5173. Ctrl-C stops the backend it started.
+Separate terminals can instead run:
 
 ```bash
 uv sync --locked --extra dev --extra web
-uv run uvicorn asrs.api:app --host 127.0.0.1 --port 8000
+uv run uvicorn asrs.interfaces.api:app --host 127.0.0.1 --port 8000
 ```
 
 ```bash
@@ -31,86 +42,76 @@ npm ci --prefix web
 npm run dev --prefix web
 ```
 
-For remote access, open `http://<server-ip>:5173` from your browser. Vite listens on all network interfaces and proxies `/api` to the local backend, so only port **5173** needs to be reachable. The backend stays on loopback. Use a trusted VPN or firewall-restricted network: the proxied API has no login protection and must not be exposed directly to the public Internet. SSH forwarding of port 5173 also works.
+For remote use, connect to port 5173 over a trusted VPN, restricted firewall or
+SSH forwarding. Vite proxies `/api`; this personal interface has no login and
+must not be exposed directly to the public Internet.
 
-## Run and read a comparison
+## Compare and inspect
 
-1. Choose **Experiment Mode**. Select the M1 Target / all Targets, or configure persistent Task count, starting Seed and Seed count. Click **執行三種策略** (Persistent with Random) or **執行兩種策略** once.
-2. For independent retrievals, compare fixed Target costs and paired differences. For multiple Seeds, start with **Study Overview**, read valid trajectory pairs, mean difference and cross-Seed SD, then open a **Selected Trajectory**. With fewer than two valid pairs, SD is unavailable.
-3. Select a Target / Task to inspect actual depth, stack, relocations and cost breakdown. Persistent Task differences are diagnostic: the Worlds and robot positions may already differ. The whole trajectory is the main paired result. Reading starts in request order; largest-gap sorting is optional.
-4. Open **本次 3D** under either policy. Replay ends at that case's recorded boundary and labels interrupted stops explicitly. Switching policy keeps the same selected case. Unverified replay is blocked while saved costs remain readable.
-5. Under **保存 / 重開實驗設計**, save an unexecuted local draft, reload a copy for edits, or open its original execution. Each execution saves a detached configuration snapshot and a result reference; this is minimal local definition storage, not complete revision management.
-6. Current saved-result references: `?retrieval=` for independent target results, `?targets=` for all-target evaluation, and `?comparison=` for persistent-task studies. Obsolete URLs, page redirects and archived data are removed; no migration or compatibility layer is provided.
+Choose an experiment mode and execute all selected policies together. For
+multiple seeds, start at Study Overview, then select a trajectory and task.
+Task differences are diagnostic because policy inventories can diverge. Open
+3D on demand to replay the selected case at its recorded boundaries; failed
+verification blocks animation while saved costs remain readable.
 
-Random uses its own nonnegative policy seed, independently of the workload seed. Reopening saved results retains that seed. The cumulative chart and task/replay panels show all selected policies; the task difference chart remains explicitly Emptiest − Nearest. Random − Nearest has its own eligibility and cross-seed statistics, so a missing Random result does not erase the original heuristic pair or become zero cost.
+Save an unexecuted definition locally or reopen its detached execution snapshot.
+Current result references are `?retrieval=`, `?targets=`, `?comparison=` and
+`?matrix=`. Only current schemas and routes are supported; regenerate old results.
 
-A 100-task sequence is one trajectory per policy, not 100 independent statistical replicates. Incomplete results retain failure reasons and cannot produce an overall winner. M1 and S2 keep separate native formats and lifecycle semantics; Tasks=1 is not M1.
+[Workbench specification](docs/COMPARISON_WORKSPACE.md) describes the full flow.
 
-## Existing CLI
-
-```bash
-uv run asrs --s2 --seed 0 --tasks 100 --policy nearest_stack_v1
-uv run asrs --s2-study
-uv run asrs --replay-s2 RUN_ID
-```
-
-## Relocation environment and randomized scenarios
-
-The model-agnostic destination interface runs 100 persistent tasks with either
-existing baseline and independently seeded inventory/demand. It exposes immutable
-current physical context, legal actions and raw time/lifecycle data. Neural
-observations, reward design and PPO remain future owner-led research.
+## Headless commands
 
 ```bash
-uv run --locked python scripts/check-environment.py
+uv run asrs --target B00 --policy nearest_stack_v1
+uv run asrs --evaluate
+uv run asrs --persistent --seed 0 --tasks 100 --policy nearest_stack_v1
+uv run asrs --persistent-study
+uv run asrs --replay-persistent RUN_ID
+uv run asrs --controlled --output artifacts/controlled
 ```
 
-This executes fixed-fixture Gate A before randomized Gate B and writes exact
-inputs, action-replay episodes, paired results and step profiles under
-`artifacts/rl-environment/`. See the [API, scenario contract and measured evidence](docs/RL_ENVIRONMENT.md).
+See [Controlled study](docs/CONTROLLED_STUDY.md) for report generation and limits.
+Generated data belongs under ignored `artifacts/`; historical tables, screenshots
+and result archives are not retained in the repository.
+
+## Training and model inference
+
+The model-agnostic training environment exposes current context with detached state, legal
+actions and raw time/lifecycle data. Relocation strategies return a destination
+stack; they do not receive future workloads or own simulator state. Nearest,
+Emptiest and Random adapters exist. NN models, learned observations, rewards and
+training algorithms remain future work.
+
+[Code structure](docs/CODE_STRUCTURE.md) maps simulation, experiments, strategies, training,
+inference and transport responsibilities. [Training environment](docs/TRAINING_ENVIRONMENT.md)
+defines stepping, provenance, randomized scenarios and action replay.
 
 ## Checks
 
 ```bash
-uv run pytest tests/test_api.py tests/test_s2_study.py -q
+uv run --locked pytest -q
 npm run build --prefix web
-# Focused browser checks: both modes, saved designs, partial results, replay and viewport fit.
 npm test --prefix web
+# Full reproducible fixed-fixture and randomized parity/profile checks:
+uv run --locked python scripts/check-environment.py
 ```
 
-Install Chromium once with `cd web && npx playwright install chromium` if needed. The browser checks start their own local backend and frontend and write output under ignored `web/test-results/`.
+Install Chromium once with `cd web && npx playwright install chromium`.
+Browser checks generate their own native fixtures and cover both modes, saved
+definitions/results, partial failures, rejected replay and viewport fit. Routine
+backend tests use representative seeds; the environment check owns the full
+fixed-fixture seed matrix and writes reports under `artifacts/environment/`.
 
-Headless commands (repository root):
+## Contracts and research
 
-```bash
-uv run asrs --target B00 --policy nearest_stack_v1
-uv run asrs --target B00 --policy emptiest_stack_v1
-uv run asrs --evaluate
-uv run asrs --evaluate --reverse
-```
+- [Independent retrieval](docs/INDEPENDENT_RETRIEVAL.md) and its [artifact contract](docs/INDEPENDENT_ARTIFACT.md).
+- [Persistent tasks](docs/PERSISTENT_TASKS.md).
+- [Optimization questions](docs/research/OPTIMIZATION_RESEARCH_CATALOG.md),
+  [neural model research](docs/research/NEURAL_DECISION_MODEL_RESEARCH.md), and
+  [platform principles](docs/research/EXPERIMENT_FIRST_PLATFORM_PRINCIPLES.md).
+- [Dependency notices](docs/DEPENDENCIES.md); exact resolutions are in the lockfiles.
 
-- [M1 runtime handoff](docs/M1_IMPLEMENTATION_HANDOFF.md): headless usage, runtime boundaries and current checks.
-- [Technical specification](docs/TOP_ACCESS_ARCHITECTURE_PROPOSAL_V0.md) and [artifact contract](docs/RUN_ARTIFACT_V1.md).
-- [Dependency notices](docs/DEPENDENCIES.md); exact dependency resolutions in both lockfiles.
-
-## Scope and provenance
-
-Fixed 3×3×4 synthetic grid, 27 bins, one robot and edge WS. M1 independent trials end at WS Release. S2 continues with return-to-source and final retract across persistent tasks. Synthetic metrics do not establish hardware throughput. Service-time models, alternative return strategies, multiple robots, layout editing and scenario sweeps remain future research.
-
-Original model and visual geometry; no former-employer code, confidential material, customer data or commercial CAD/performance constants. These deterministic fixture results do not establish hardware timing or a general policy ranking.
-
-## Controlled S2.5 study
-
-The existing Workbench offers O50 / Reference / O86 / Skew / H500 and a five-case matrix. Case choices resolve balanced 18/27/31-bin fixtures, uniform or fixed-bin 80% hotspot demand, and 100/500-task horizons. The original S2 fixture remains a separate option. Matrix runs reuse the paired S2 evaluator with explicit saved scenarios, resolved workloads and a comparison plan; no separate simulation or experiment page is introduced.
-
-Run the approved 100-trajectory matrix with `.venv/bin/asrs --s25 --output artifacts/s25`. Each case/seed shares the same 500 random draws, stored exactly as integer numerators over 2^53, with policy-independent resolved requests. Seed-block bootstrap uses 20,000 common resamples (seed 20261109); H500 sensitivity uses per-request cost. The matrix verifies every run by deterministic replay and checks all 20 Reference/H500 task-100 prefixes. Open `/?matrix=<experiment_id>` with the API artifact root pointing at that output directory. Native child runs and indices must travel together; replay also requires the recorded source/dependency identity.
-
-Use original implementations and synthetic scenarios, or appropriately licensed public sources. Never import former-employer code, documents, configurations, diagrams, customer data or proprietary algorithms, including into this private repository.
-
-## Research beyond M1
-
-The project has a longer-term **experiment-first** direction; M1 is a deliberately bounded ASRS study, not a general experiment engine. The following are research planning documents and **do not alter M1 scope or acceptance**:
-
-- [Optimization Research Catalog](docs/research/OPTIMIZATION_RESEARCH_CATALOG.md) — 24 proposed optimization questions across inventory/relocation, orders/tasks, multi-robot coordination, resources and joint policies; staged dependencies and S2 long-horizon study hypothesis.
-- [Experiment-first Platform Principles](docs/research/EXPERIMENT_FIRST_PLATFORM_PRINCIPLES.md) — stable ownership/evidence boundaries and three targeted extensibility-review questions; future domain capabilities require separate approval.
-Current controlled evidence and review: [S2.5 research](docs/S25_RESEARCH.md).
+Original synthetic scenarios, geometry and timing; no former-employer code,
+confidential material, customer inputs or commercial performance constants.
+These simulations do not establish hardware throughput or general policy superiority.

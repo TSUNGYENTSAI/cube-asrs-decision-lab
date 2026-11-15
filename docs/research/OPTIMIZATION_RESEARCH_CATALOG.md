@@ -1,6 +1,6 @@
 # Optimization Research Catalog
 
-> **Status:** Research backlog / living questions, not an implementation roadmap or M1 acceptance expansion.
+> **Status:** Research backlog / living questions, not an implementation roadmap or Independent Retrieval acceptance expansion.
 >
 > **Scope of this document:** Original, synthetic top-access ASRS research. The experiment-first platform is domain-agnostic in intent; ASRS is its first domain. Candidate scales, methods, questions and study stages are proposals until separately approved.
 
@@ -8,9 +8,8 @@
 
 The project investigates how interacting algorithms, parameters, workloads and constraints change both immediate decisions and long-horizon system outcomes. This catalog records *what to learn*; it is not a task tracker or an alternative technical specification.
 
-- **M1 remains authoritative:** [M1 architecture](../TOP_ACCESS_ARCHITECTURE_PROPOSAL_V0.md), [handoff](../M1_IMPLEMENTATION_HANDOFF.md), and [tracking issue #3](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/issues/3). M1: **3×3×4, 27 physical bins, one robot, one WS, Nearest vs Emptiest, independent single-target runs, 27 valid target opportunities per policy, 54 planned execution slots**. Run ends on target release at WS; no return, SKU, orders, sustained throughput or multi-robot traffic.
-- **A01 is the only M1 research question under implementation.** M1 evaluation compares the same initial world and target across two policies. It does **not** establish long-term strategy superiority or statistical confidence from independent stochastic sampling.
-- All other entries and the next-study stage (S2) are **proposed only**; they do not expand current Issues, C1–C9, implementation PRs, UI or runtime contracts.
+- **Implemented:** [Independent Retrieval](../INDEPENDENT_RETRIEVAL.md), [Persistent Tasks](../PERSISTENT_TASKS.md), [controlled sensitivity comparisons](../CONTROLLED_STUDY.md), and the [training environment](../TRAINING_ENVIRONMENT.md). Geometry remains one robot / one workstation / 3×3×4. Persistent trajectories support Nearest, Emptiest and seeded Random; independent retrieval and the controlled matrix use the heuristic pair.
+- A01 relocation is executable in both experiment modes. Fixed return-to-source is implemented, but alternative return policies, SKU/orders, multiple robots and learned policies remain research questions. Implemented comparisons do not establish general policy superiority.
 - The catalog can grow without modifying domain logic. A study becomes executable only after its semantic prerequisites, scenario/workload definitions, fairness protocol, metrics and evidence plan are reviewed. Do not treat a table row as automatic authorization to implement an algorithm.
 
 ### Notation and interpretation
@@ -26,7 +25,7 @@ The project investigates how interacting algorithms, parameters, workloads and c
 
 | ID / research question | Candidate scale & scenario | Algorithm decision | Candidate methods | Primary outcomes |
 | --- | --- | --- | --- | --- |
-| **A01 — Blocker relocation destination** | 1R / 1WS; M1 3×3×4, 27 bins | For a buried target, select a legal destination stack for each top blocker | M1: Nearest / Emptiest; future: cost-aware | Per-trial completion time, moves, XY travel; future inventory impact |
+| **A01 — Blocker relocation destination** | 1R / 1WS; Independent Retrieval 3×3×4, 27 bins | For a buried target, select a legal destination stack for each top blocker | Independent Retrieval: Nearest / Emptiest; future: cost-aware | Per-trial completion time, moves, XY travel; future inventory impact |
 | **A02 — Multi-step blocker planning** | 1R / 1WS; small top-access grid | Choose a sequence of legal destinations when multiple blockers must be moved | Sequential greedy / bounded lookahead / beam search | Total retrieval cost, planning cost, resulting state |
 | **A03 — Bin/instance selection** | 1R / 1WS; multiple bins per SKU | Choose which eligible physical bin satisfies an SKU demand | Nearest / least digging / minimum estimated retrieval cost | Fulfillment cost, resulting inventory accessibility |
 | **A04 — Post-WS return placement** | 1R / 1WS; repeated retrieval with explicit return | Select return destination after a defined workstation service/return event | Original slot / nearest available / demand-aware | Return cost, downstream digging and storage feasibility |
@@ -86,31 +85,15 @@ The project investigates how interacting algorithms, parameters, workloads and c
 
 Treat each hypothesis as **falsifiable**. Fix the observable information available to each policy; do not give predictive policies oracle future knowledge without labeling that as a separate information condition.
 
-## Scenario-capability progression (proposed, not committed milestones)
+## Capability dependencies
 
-| Stage | Illustrative envelope | New semantics/capabilities to validate | Main questions |
-| --- | --- | --- | --- |
-| **S1 — M1** | 1R, 1WS, 3×3×4, 27 bins | Single target, fresh-world trials, immutable run evidence, 3D same-run replay, paired metrics | A01 (Nearest vs Emptiest **only**) |
-| **S2 — Long-horizon inventory** | 1R, 1WS; start with M1-sized grid | Persistent state across multiple tasks, explicit WS release/service/return or removal semantics, workload sequence and state transitions | A01 long horizon, A02, A04 |
-| **S3 — SKU and orders** | 1R, 1WS; later larger grids | SKU identity, eligible instance selection, replenishment, order arrival/due time, batching/queue life cycle | A03–A07, B01–B06 |
-| **S4 — Shared resource contention** | 2–4R, 1WS | Robot identity, concurrent operations, stack/WS claims and temporal resource ownership | C01, C02, C04 |
-| **S5 — Physical traffic and multi-WS** | 2–6R, 2+WS | Time-space path legality, WS selection/service queues and contention | C03, C05, D01–D04 |
-| **S6 — Cross-scenario DOE/qualification** | Several supported scene sizes/workloads | Factor validity, experimental design, external-scenario evidence and capability boundaries | E01, E02; interactions H01–H08 |
-
-**Stage ordering is an example of dependency-aware research, not a promise that every A/B/C/D item will be built.** In particular S3 and parts of S4 can be rearranged when their precise prerequisites are known. Adding multi-robot traffic can require a new domain model version and DES scheduling semantics; merely adding `robot_count` does not establish collision safety.
-
-### S2 as the recommended next research candidate (after M1 review)
-
-**Question:** Across repeated tasks, do Nearest and Emptiest produce different cumulative retrieval/relocation performance by changing reachable inventory state? The exact hypothesis is *not* that either policy must win.
-
-1. Specify a **trajectory**: immutable initial world, ordered task/workload realization, horizon/termination condition, declared target-selection and return/removal process. Decide what a WS-completed bin does next; M1 stops at release and cannot be silently reused as continuous-state semantics.
-2. At each task, both policies may see the same exogenous requests and legal information. Each policy's resulting world evolves independently; do **not** reset each task or force the same endogenous stack positions after divergence.
-3. Compare trajectories using matched **initial world + exogenous workload realization**, keeping all outcomes including infeasible/censored runs. Vary occupancy, task order and seeds only after defining independent sampling units; repeated identical deterministic runs are not new samples.
-4. Record cumulative handling/travel/time, successful completions, infeasibility, per-task cost distribution, final occupancy/accessibility and any modeled return costs. If modeled operations change, version the timing and metrics rather than comparing incomparable totals.
-5. Inspect divergent decisions with **the same immutable artifacts** used by the comparison. Make setup-to-run-to-comparison-to-replay traceable; no UI-generated events.
-6. Before implementation, review whether M1's evidence contains sufficient versioned state/operation identity for extension and identify precisely what new contract version or adapter is required.
-
-**Gate:** Do not assign S2 an implementation Issue or imply its UX is available until these semantics and the experiment contract are approved. The first S2 study should remain one robot / one WS; multi-robot belongs to a distinct research increment.
+Current persistent experiments preserve inventory across complete retrieval/return
+tasks and compare matched external workloads. Future SKU/order handling needs
+explicit bin eligibility, replenishment and order lifecycle semantics. Shared
+resource contention needs concurrent robot ownership; physical traffic and
+multiple workstations additionally need time-space path legality and service
+queues. Cross-scenario studies need valid factors and independent sampling units.
+These are dependencies for future questions, not numbered delivery milestones.
 
 ## Experiment definition and evidence requirements
 
@@ -136,13 +119,13 @@ A study definition should answer, at minimum:
 3. **Robustness:** variation across predeclared boundary cases, workloads, model perturbations and known failure modes.
 4. **Operational validity:** calibrated model against representative external observations for a *specified intended use*. This does not follow from any number of synthetic passing tests.
 
-Avoid claiming real throughput from M1 single-task timing, general superiority from a fixed fixture, or confidence intervals from repeated deterministic reruns. DOE (screening, factorial designs, blocking, response surfaces) belongs in **study design** when relevant; do not overbuild an algorithm-agnostic DOE engine before a genuine experiment needs it.
+Avoid claiming real throughput from Independent Retrieval single-task timing, general superiority from a fixed fixture, or confidence intervals from repeated deterministic reruns. DOE (screening, factorial designs, blocking, response surfaces) belongs in **study design** when relevant; do not overbuild an algorithm-agnostic DOE engine before a genuine experiment needs it.
 
 ## Managing this catalog
 
 - Catalog entries are research questions, **not GitHub Issues**. Open an Issue only for an authorized study or bounded capability, linking the question ID, protocol and acceptance evidence.
 - Update the existing question when the hypothesis, scale or viable methods change. Keep stable IDs and distinguish evidence-backed findings from proposals; use Git history and artifact links rather than accumulating obsolete prose.
 - Results of studies belong with the actual experiment definitions, run artifacts and evidence. Summarize only conclusions and coverage here, linking to the authoritative source.
-- Keep the platform-level architectural commitments in [Experiment-first platform principles](EXPERIMENT_FIRST_PLATFORM_PRINCIPLES.md) and operational M1 contracts in the existing M1 architecture. Neither this catalog nor the principles document override that specification.
+- Keep the platform-level architectural commitments in [Experiment-first platform principles](EXPERIMENT_FIRST_PLATFORM_PRINCIPLES.md) and operational Independent Retrieval contracts in the existing Independent Retrieval architecture. Neither this catalog nor the principles document override that specification.
 - Protect clean-room provenance: original synthetic fixtures and licensed public references only; do not ingest former-employer code, confidential scenarios, customer datasets or unapproved technical documents.
 
