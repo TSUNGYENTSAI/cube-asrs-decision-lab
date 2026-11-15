@@ -10,9 +10,9 @@ ASRS is an independent, reproducible testbed, not the end goal or a claim of rea
 
 This document is the **depth track**. It complements rather than duplicates:
 
-- [PR #11 — Optimization Research Catalog](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/pull/11): breadth of optimization questions (A01–A07, B, C, D, E) and interactions. **PR #11 is still open**, so links to its candidate document are not assumed to exist on `main`.
-- [Issue #22 — Relocation environment](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/issues/22) and [Draft PR #23](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/pull/23): executable decision-step environment, scenario generation, and Nearest/Emptiest parity. **Draft PR #23 is not merged** as of this note; its test evidence is not a neural-policy result.
-- [Existing S2.5 controlled studies](../S25_RESEARCH.md): paired workload evidence and the underlying episode/metric discipline.
+- [Optimization Research Catalog](OPTIMIZATION_RESEARCH_CATALOG.md): breadth of optimization questions and interactions.
+- [Training environment](../TRAINING_ENVIRONMENT.md): implemented decision stepping, randomized scenarios, baseline parity and action replay. These are infrastructure capabilities, not neural-policy results.
+- [Controlled sensitivity study](../CONTROLLED_STUDY.md): reproducible paired occupancy, demand and horizon comparisons.
 - [Neural Model Research — Personal Focus](https://app.notion.com/p/41769e2582878110acb0e20a059ce68a): personal long-term learning direction, not a duplicate task tracker.
 
 ## Core problem and stable starting boundary
@@ -77,10 +77,10 @@ Treat the **architecture** and **learning algorithm** as independent factors:
 
 ## Ownership and near-term boundary
 
-**Now:** finish and review the model-agnostic environment and independently seeded 100-task Nearest/Emptiest parity in [Draft PR #23](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/pull/23). Do not equate an unmerged draft's reported evidence with an accepted contract.
+**Now:** the model-agnostic environment and Nearest / Emptiest / Random baselines are implemented. See [Code structure](../CODE_STRUCTURE.md) for training and inference ownership. There is no learned policy or training loop yet.
 
 **Next (owner-led learning):** define the first neural observation, action masking, reward/return conventions and a small MLP policy; understand the forward pass, actor/value losses, PPO update and failure modes before asking Codex to generate a complete opaque trainer. Codex can assist implementation/debugging.
 
 **Then, only when evidence justifies:** compare training methods, a tiny Transformer, future-aware input, learned demand forecasts, inference efficiency and central planning. No dates, required parameter counts, guaranteed performance improvement, GPU cluster, or rollout to actual warehouses are approved by this research note.
 
-**Documentation lifecycle:** PR #11 is the breadth catalog; this document is the depth hypothesis map. Keep research evidence in individual future experiment results rather than continually expanding this document into a task backlog. Merge requires owner review. Public release requires an intellectual-property / license audit; this repository is currently private. Do not import employer/customer code, data, unpublished metrics, or internal designs.
+**Documentation lifecycle:** The optimization catalog is the breadth map; this document is the depth hypothesis map. Keep research evidence in individual future experiment results rather than continually expanding this document into a task backlog. Merge requires owner review. Public release requires an intellectual-property / license audit; this repository is currently private. Do not import employer/customer code, data, unpublished metrics, or internal designs.

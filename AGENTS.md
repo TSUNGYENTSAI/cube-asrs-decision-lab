@@ -2,17 +2,17 @@
 
 ## Current interface
 
-The long-term direction is an Experiment Workbench supporting distinct experiment semantics, saved definitions and later Scenario / Factor / Treatment comparisons. The current MVP offers Independent Retrieval and Persistent Tasks in one workspace; Nearest/Emptiest, 1–500 tasks and 1–10 seeds are currently implemented controls, not permanent product boundaries. Do not claim complete Phase A or remove a mode by treating S2 Tasks=1 as M1.
+The long-term direction is an Experiment Workbench supporting distinct experiment semantics, saved definitions and later Scenario / Factor / Treatment comparisons. The current MVP offers Independent Retrieval and Persistent Tasks in one workspace; Nearest/Emptiest/Random, 1–500 tasks and 1–10 seeds are currently implemented controls, not permanent product boundaries. Keep both modes and their distinct completion semantics.
 
-Keep the blue three-column layout, comparison-first analysis, viewport fit and on-demand 3D. M1 compares independent target retrievals ending at WS Release; S2 compares complete trajectories with return and final retract. Multi-seed results start at Study Overview, then selected trajectory and task diagnostics. A task is not an independent statistical replicate.
+Keep the blue three-column layout, comparison-first analysis, viewport fit and on-demand 3D. Independent Retrieval compares independent target retrievals ending at WS Release; Persistent Tasks compares complete trajectories with return and final retract. Multi-seed results start at Study Overview, then selected trajectory and task diagnostics. A task is not an independent statistical replicate.
 
-[Current MVP specification](docs/COMPARISON_WORKSPACE.md) and [README](README.md) describe implemented behavior. Keep this a small personal case; do not add generic plugin frameworks, databases, job queues or broad test platforms. Extend the existing workflow gradually; S2.5 factors are authorized: reuse the existing paired evaluator and Workbench; review the controlled evidence before S3.
+[Current MVP specification](docs/COMPARISON_WORKSPACE.md) and [README](README.md) describe implemented behavior. Keep this a small personal case; do not add generic plugin frameworks, databases, job queues or broad test platforms. Extend the existing workflow gradually; Controlled sensitivity study factors are authorized: reuse the existing paired evaluator and Workbench; review fresh controlled evidence before adding alternative return strategies.
 
 ## Simulation boundaries
 
-Reuse the existing runner and paired evaluator; never recreate policies, timing, legality or custody in the frontend. [M1 technical specification](docs/TOP_ACCESS_ARCHITECTURE_PROPOSAL_V0.md), [M1 artifact contract](docs/RUN_ARTIFACT_V1.md) and [S2 contract](docs/S2_ARCHITECTURE_CONTRACT.md) define the simulation semantics.
+Reuse the existing runner and paired evaluator; never recreate policies, timing, legality or custody in the frontend. [Independent Retrieval technical specification](docs/INDEPENDENT_RETRIEVAL.md), [Independent Retrieval artifact contract](docs/INDEPENDENT_ARTIFACT.md) and [Persistent Tasks contract](docs/PERSISTENT_TASKS.md) define the simulation semantics.
 
-M1 uses independent single-retrieval trials. S2 uses persistent retrieval/return trajectories and compact saved results. Keep mode-specific runtime APIs, CLI and native data formats; do not add backward compatibility for obsolete frontend URLs or archived data. In S2, tasks are correlated observations inside a trajectory; missing results are not zero costs and incomplete pairs cannot support an overall winner. Use backend-verified traces for 3D, with the selected task's exact start/end boundaries.
+Independent Retrieval uses independent single-retrieval trials. Persistent Tasks uses persistent retrieval/return trajectories and compact saved results. Keep mode-specific runtime APIs, CLI and native data formats; do not add backward compatibility for obsolete frontend URLs or archived data. In Persistent Tasks, tasks are correlated observations inside a trajectory; missing results are not zero costs and incomplete pairs cannot support an overall winner. Use backend-verified traces for 3D, with the selected task's exact start/end boundaries.
 
 ## Delivery and documentation
 
@@ -23,3 +23,11 @@ Run checks appropriate to the change. Keep focused high-value browser coverage f
 ## Intellectual-property boundary
 
 This is an independently developed personal research project. Never import former-employer code, confidential documents, proprietary API designs, customer inputs or unpublished metrics. Use public problem definitions and original synthetic scenarios; external code/data reuse requires licensing and attribution.
+
+## Source organization
+
+Use functional names, not development-stage codes. `simulation/` owns physical state and lifecycle; `experiments/` owns scenarios and comparisons; `training/` owns step episodes; `strategies/` owns relocation/return contracts and algorithms; `inference/` holds future NN architecture and frozen model execution; `interfaces/` owns CLI/HTTP transport. Future NN inference must not depend on training loops or receive private future workloads. See [Code structure](docs/CODE_STRUCTURE.md). No legacy aliases or data migration layer is required. Keep generated evidence under ignored `artifacts/`, not in documentation.
+
+Keep strategies easy to read: explicit Nearest, Emptiest and Random classes, a string policy ID and one context-to-destination call. Use standard seeded RNGs. Do not add policy fingerprints, source-file scanning or a second policy invocation to authenticate actions. Keep physical legality checks in the simulator and data-integrity checks at the artifact boundary.
+
+Apply the same readability standard throughout: format multi-line Python/TypeScript, use explicit branches instead of nested conditional expressions, and name shared physical rules directly. Avoid forwarding-only abstractions. Keep experiment pairing independent of execution order and derive report labels/counts from saved plans.
