@@ -15,7 +15,7 @@ import subprocess
 import time
 import uuid
 import salabim as sim
-from .domain import World, Rejected, POLICIES, fixture, canonical, digest
+from .domain import World, Rejected, POLICIES, S2_POLICIES, RANDOM_POLICY, fixture, canonical, digest
 from .runtime import Executor, StopRun
 from .artifacts import ArtifactError, publish_json
 
@@ -52,7 +52,7 @@ def wire_numbers(value):
 
 
 def make_spec(seed=0, policy=POLICIES[0], *, tasks=100, workload=None,
-              scenario=None, horizon=10_000_000, wall_budget=60, provenance=None):
+              scenario=None, horizon=10_000_000, wall_budget=60, provenance=None, policy_seed=0):
     config = deepcopy(fixture() if scenario is None else scenario)
     bins = World(config).bin_ids
     rng = random.Random(seed)
@@ -66,6 +66,8 @@ def make_spec(seed=0, policy=POLICIES[0], *, tasks=100, workload=None,
             'digests': 'sha256-canonical-events-state-metrics-v1',
             'stops': {'horizon_ms': horizon, 'wall_seconds': wall_budget},
             'implementation': implementation_identity()}
+    if policy == RANDOM_POLICY:
+        spec['policy_seed'] = policy_seed
     if provenance is not None:
         spec['design'] = deepcopy(provenance)
     validate_spec(spec)
@@ -74,10 +76,16 @@ def make_spec(seed=0, policy=POLICIES[0], *, tasks=100, workload=None,
 
 def validate_spec(spec):
     try:
-        if spec['schema'] != 'asrs-s2-spec-v1' or spec['policy'] not in POLICIES or spec['return_strategy'] != RETURN_RULE:
+        if spec['schema'] != 'asrs-s2-spec-v1' or spec['policy'] not in S2_POLICIES or spec['return_strategy'] != RETURN_RULE:
             raise Rejected('unsupported_s2_treatment')
         if spec['lifecycle'] != 's2-retrieve-return-retract-v1' or spec['metrics'] != 's2-metrics-v1' or spec['digests'] != 'sha256-canonical-events-state-metrics-v1':
             raise Rejected('unsupported_s2_definition')
+        if spec['policy'] == RANDOM_POLICY:
+            seed = spec.get('policy_seed')
+            if not isinstance(seed, int) or isinstance(seed, bool) or seed < 0:
+                raise Rejected('invalid_policy_seed')
+        elif 'policy_seed' in spec:
+            raise Rejected('unexpected_policy_seed')
         world = World(spec['scenario'])
         requests = spec['workload']
         if not isinstance(requests, list) or not 1 <= len(requests) <= 1000 or any(b not in world.bin_ids for b in requests):
@@ -116,7 +124,9 @@ def inventory(world):
             'depth_histogram': histogram, 'top_accessible': sum(h > 0 for h in heights.values())}
 
 
-def run_trajectory(spec, *, trace=False, proposal=None, observed_stop=None):
+def _start_trajectory(spec, *, trace=False, proposal=None, observed_stop=None, decision=None,
+                      decision_identity=None):
+    """Build the authoritative S2 process; callers advance only this salabim env."""
     validate_spec(spec)
     spec = wire_numbers(deepcopy(spec))
     run_id = str(uuid.uuid4())
@@ -201,69 +211,88 @@ def run_trajectory(spec, *, trace=False, proposal=None, observed_stop=None):
                         started=started, horizon=spec['stops']['horizon_ms'],
                         wall_budget=float('inf') if observed_stop else spec['stops']['wall_seconds'],
                         intervals=intervals, phase_done=phase_done, action=action,
-                        check_wall_after=False)
-    try:
-        record('initial')
-        env.run()
-    except StopRun as stop:
-        outcome, reason = stop.outcome, stop.reason
-    cutoff = {'event_count': seq, 't': int(env.now()),
-              'phase_id': world.active['id'] if world.active else None,
-              'phase_elapsed_ms': int(env.now())-world.active['start'] if world.active else None}
-    if current and current['outcome'] == 'started':
-        current['outcome'] = outcome
-    pre = world.revision
-    world.terminal = outcome
-    world.revision += 1
-    record('terminal', pre, outcome=outcome, reason=reason)
-    for task in tasks:
-        task['retrieval_ms'] = task['delivered_t']-task['start_t'] if task['delivered_t'] is not None else None
-        task['cycle_ms'] = task['end_t']-task['start_t'] if task['end_t'] is not None else None
-        task['return_ms'] = task['end_t']-task['delivered_t'] if task['end_t'] is not None else None
-    completed = [t for t in tasks if t['outcome'] == 'completed']
-    cycles = [t['cycle_ms'] for t in completed]
-    durations = {g: sum(t['duration_ms'][g] for t in tasks) for g in GROUPS}
-    cumulative = 0
-    for task in tasks:
-        cumulative += task['cycle_ms'] or 0
-        task['cumulative_ms'] = cumulative if task['cycle_ms'] is not None else None
-        prefix = [t['cycle_ms'] for t in tasks[max(0, task['index']-9):task['index']+1] if t['cycle_ms'] is not None]
-        task['rolling_cycle_ms'] = sum(prefix)/len(prefix) if prefix else None
-    summary = {'definition': 's2-metrics-v1', 'outcome': outcome, 'reason': reason,
-               'stop_t': int(env.now()), 'completion_ms': int(env.now()) if outcome == 'completed' else None,
-               'planned': len(spec['workload']), 'started': len(tasks),
-               'delivered': sum(t['delivered_t'] is not None for t in tasks),
-               'completed': len(completed), 'interrupted': len(tasks)-len(completed),
-               'not_started': len(spec['workload'])-len(tasks),
-               'blocker_relocations': sum(t['blocker_relocations'] for t in tasks),
-               'duration_ms': durations,
-               'cycle_ms': distribution(cycles),
-               'retrieval_ms': distribution([t['retrieval_ms'] for t in tasks if t['retrieval_ms'] is not None]),
-               'windows': [{'first': a+1, 'last': min(a+10, len(spec['workload'])),
-                            'cycle_ms': distribution([t['cycle_ms'] for t in tasks[a:a+10] if t['cycle_ms'] is not None]),
-                            'blocker_relocations': sum(t['blocker_relocations'] for t in tasks[a:a+10])}
-                           for a in range(0, len(spec['workload']), 10)]}
-    tasks, summary = wire_numbers(tasks), wire_numbers(summary)
-    result = {'schema': RESULT_SCHEMA, 'run_id': run_id, 'specification': spec,
-              'spec_digest': digest(spec), 'tasks': tasks, 'summary': summary,
-              'observed_stop': cutoff,
-              'digests': {'events': event_hash.hexdigest(), 'state': digest(world.snapshot()),
-                          'metrics': digest({'tasks': tasks, 'summary': summary})},
-              'execution': {'wall_seconds': round(time.monotonic()-started, 6)}}
-    result['result_digest'] = digest(result)
-    validate_result(result)
-    if not trace:
-        return result
-    transient = {'manifest': {'schema': 'asrs-s2-trace-v1', 'run_id': run_id, 'target': spec['workload'][0],
-                             'policy': spec['policy'], 'fixture': spec['scenario'], 'initial_hash': spec['initial_hash'],
-                             'spec_digest': result['spec_digest'], 'original_depth': tasks[0]['depth'] if tasks else 0,
-                             'selection': None},
-                 'records': records, 'intervals': intervals,
-                 'summary': {**summary, 'valid': outcome != 'model_error', 'blocker_transfers': summary['blocker_relocations'],
-                             'last_trustworthy_seq': seq-1, 'xy_distance': {k: sum(t['xy_distance'][k] for t in tasks) for k in ('empty', 'loaded')}}}
-    transient['evidence_digest'] = result['digests']['events']
-    transient['artifact_digest'] = digest(transient)
-    return result, transient
+                        check_wall_after=False, decision=decision, decision_identity=decision_identity, policy_seed=spec.get('policy_seed', 0))
+
+    initialized = False
+
+    def advance():
+        nonlocal outcome, reason, initialized
+        try:
+            if not initialized:
+                initialized = True
+                record('initial')
+            env.run()
+        except StopRun as stop:
+            outcome, reason = stop.outcome, stop.reason
+
+    def finish():
+        nonlocal outcome, reason, cutoff, tasks
+        cutoff = {'event_count': seq, 't': int(env.now()),
+                  'phase_id': world.active['id'] if world.active else None,
+                  'phase_elapsed_ms': int(env.now())-world.active['start'] if world.active else None}
+        if current and current['outcome'] == 'started':
+            current['outcome'] = outcome
+        pre = world.revision
+        world.terminal = outcome
+        world.revision += 1
+        record('terminal', pre, outcome=outcome, reason=reason)
+        for task in tasks:
+            task['retrieval_ms'] = task['delivered_t']-task['start_t'] if task['delivered_t'] is not None else None
+            task['cycle_ms'] = task['end_t']-task['start_t'] if task['end_t'] is not None else None
+            task['return_ms'] = task['end_t']-task['delivered_t'] if task['end_t'] is not None else None
+        completed = [t for t in tasks if t['outcome'] == 'completed']
+        cycles = [t['cycle_ms'] for t in completed]
+        durations = {g: sum(t['duration_ms'][g] for t in tasks) for g in GROUPS}
+        cumulative = 0
+        for task in tasks:
+            cumulative += task['cycle_ms'] or 0
+            task['cumulative_ms'] = cumulative if task['cycle_ms'] is not None else None
+            prefix = [t['cycle_ms'] for t in tasks[max(0, task['index']-9):task['index']+1] if t['cycle_ms'] is not None]
+            task['rolling_cycle_ms'] = sum(prefix)/len(prefix) if prefix else None
+        summary = {'definition': 's2-metrics-v1', 'outcome': outcome, 'reason': reason,
+                   'stop_t': int(env.now()), 'completion_ms': int(env.now()) if outcome == 'completed' else None,
+                   'planned': len(spec['workload']), 'started': len(tasks),
+                   'delivered': sum(t['delivered_t'] is not None for t in tasks),
+                   'completed': len(completed), 'interrupted': len(tasks)-len(completed),
+                   'not_started': len(spec['workload'])-len(tasks),
+                   'blocker_relocations': sum(t['blocker_relocations'] for t in tasks),
+                   'duration_ms': durations,
+                   'cycle_ms': distribution(cycles),
+                   'retrieval_ms': distribution([t['retrieval_ms'] for t in tasks if t['retrieval_ms'] is not None]),
+                   'windows': [{'first': a+1, 'last': min(a+10, len(spec['workload'])),
+                                'cycle_ms': distribution([t['cycle_ms'] for t in tasks[a:a+10] if t['cycle_ms'] is not None]),
+                                'blocker_relocations': sum(t['blocker_relocations'] for t in tasks[a:a+10])}
+                               for a in range(0, len(spec['workload']), 10)]}
+        tasks, summary = wire_numbers(tasks), wire_numbers(summary)
+        result = {'schema': RESULT_SCHEMA, 'run_id': run_id, 'specification': spec,
+                  'spec_digest': digest(spec), 'tasks': tasks, 'summary': summary,
+                  'observed_stop': cutoff,
+                  'digests': {'events': event_hash.hexdigest(), 'state': digest(world.snapshot()),
+                              'metrics': digest({'tasks': tasks, 'summary': summary})},
+                  'execution': {'wall_seconds': round(time.monotonic()-started, 6)}}
+        result['result_digest'] = digest(result)
+        validate_result(result)
+        if not trace:
+            return result
+        transient = {'manifest': {'schema': 'asrs-s2-trace-v1', 'run_id': run_id, 'target': spec['workload'][0],
+                                 'policy': spec['policy'], 'fixture': spec['scenario'], 'initial_hash': spec['initial_hash'],
+                                 'spec_digest': result['spec_digest'], 'original_depth': tasks[0]['depth'] if tasks else 0,
+                                 'selection': None},
+                     'records': records, 'intervals': intervals,
+                     'summary': {**summary, 'valid': outcome != 'model_error', 'blocker_transfers': summary['blocker_relocations'],
+                                 'last_trustworthy_seq': seq-1, 'xy_distance': {k: sum(t['xy_distance'][k] for t in tasks) for k in ('empty', 'loaded')}}}
+        transient['evidence_digest'] = result['digests']['events']
+        transient['artifact_digest'] = digest(transient)
+        return result, transient
+
+    return env, world, executor, advance, finish
+
+
+def run_trajectory(spec, *, trace=False, proposal=None, observed_stop=None):
+    _, _, _, advance, finish = _start_trajectory(
+        spec, trace=trace, proposal=proposal, observed_stop=observed_stop)
+    advance()
+    return finish()
 
 
 def validate_result(result):

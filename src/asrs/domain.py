@@ -4,6 +4,8 @@ import hashlib
 import json
 
 POLICIES = ('nearest_stack_v1', 'emptiest_stack_v1')
+RANDOM_POLICY = 'random_legal_stack_v1'
+S2_POLICIES = (*POLICIES, RANDOM_POLICY)
 SCHEMA = 'asrs-run-v1'
 
 
@@ -198,12 +200,12 @@ class World:
 
 
 def ordered_candidates(candidates, policy):
-    if policy not in POLICIES:
+    if policy not in S2_POLICIES:
         raise Rejected('unknown_policy')
     out = []
     for candidate in candidates:
         c = dict(candidate)
-        c['key'] = ([c['distance'], c['rank']] if policy == POLICIES[0] else [-c['free'], c['distance'], c['rank']])
+        c['key'] = ([c['distance'], c['rank']] if policy == POLICIES[0] else [-c['free'], c['distance'], c['rank']] if policy == POLICIES[1] else [c['rank']])
         out.append(c)
     return sorted(out, key=lambda c: c['key'])
 

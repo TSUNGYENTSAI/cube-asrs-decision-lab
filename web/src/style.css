@@ -287,3 +287,8 @@ footer span:last-child{display:none}
 .result-navigation{display:flex;gap:5px;align-items:center}.result-navigation button{font-size:10px;padding:6px 8px}.result-navigation button.active{background:#eaf1ff;color:var(--blue)}
 #studyOverview{display:flex;flex:1;min-height:0;flex-direction:column;gap:14px;padding-top:16px}#studyFinding{font-size:14px;line-height:1.8;font-weight:650}.study-note{color:var(--muted);font-size:11px;line-height:1.7}#studyTable small{display:block;max-width:220px;white-space:normal}#studyTable button{font-size:11px}
 @media(max-width:740px){.result-navigation{flex-direction:column}.result-navigation button{font-size:9px;padding:4px}.workspace-head{gap:4px}}
+
+/* Third persistent-task baseline shares the existing comparison panels. */
+.random{color:#7955bf}.dot.random{background:#7955bf}.random-line{fill:none;stroke:#7955bf;stroke-width:2.3}.policy-box #randomPolicyLabel[hidden]{display:none}
+#randomSetup input[type=checkbox]{width:auto;margin-right:5px}#randomSetup label{font-size:11px}
+#overallTable,#taskTable,#studyTable{font-size:11px}.detail-table{font-size:10px}

@@ -1,8 +1,8 @@
 """One physical phase/transfer executor shared by M1 and persistent S2."""
 import time
 import salabim as sim
-from .domain import Rejected, path, ordered_candidates
-from .policies import observe, select
+from .domain import Rejected, path, ordered_candidates, RANDOM_POLICY
+from .policies import observe, select_policy
 
 
 class StopRun(Exception):
@@ -12,7 +12,8 @@ class StopRun(Exception):
 
 class Executor(sim.Component):
     def setup(self, *, world, record, sequence, started, horizon, wall_budget,
-              intervals=None, phase_done=None, stop_at_ws=False, action=None, check_wall_after=True):
+              intervals=None, phase_done=None, stop_at_ws=False, action=None, check_wall_after=True,
+              decision=None, decision_identity=None, policy_seed=0):
         self.world, self.config, self.record, self.sequence = world, world.config, record, sequence
         self.started, self.horizon, self.wall_budget = started, horizon, wall_budget
         self.intervals, self.phase_done, self.stop_at_ws = intervals, phase_done, stop_at_ws
@@ -22,6 +23,9 @@ class Executor(sim.Component):
         self.last_interval = None
         self.action = action
         self.check_wall_after = check_wall_after
+        self.decision = decision
+        self.decision_identity = decision_identity
+        self.policy_seed = policy_seed
 
     def now(self):
         return int(self.env.now())
@@ -121,13 +125,17 @@ class Executor(sim.Component):
                     self.record('decision', decision_id=f'd{count}', source=source, bin=bin_id, candidates=[], excluded=excluded, proposal=None, validation={'accepted': False, 'reason': 'no_legal_destination'})
                     raise StopRun('infeasible', 'no_legal_destination')
                 observation = observe(world.revision, ordered)
-                dest, rev = proposal(observation, observation.candidates) if proposal else select(observation)
+                if self.decision is not None:
+                    dest, rev = yield from self.decision(self, target, source, bin_id)
+                else:
+                    dest, rev = proposal(observation, observation.candidates) if proposal else select_policy(observation, policy, self.policy_seed)
                 try:
                     world.validate_proposal(source, dest, rev)
                 except Rejected as error:
                     self.record('rejection', decision_id=f'd{count}', source=source, bin=bin_id, candidates=ordered, excluded=excluded, observation_revision=rev, proposal=dest, validation={'accepted': False, 'reason': str(error)})
                     raise StopRun('policy_error', str(error))
-                self.record('decision', decision_id=f'd{count}', source=source, bin=bin_id, candidates=ordered, excluded=excluded, observation_revision=rev, proposal=dest, validation={'accepted': True, 'reason': 'legal_candidate'}, explanation='ascending_policy_key')
+                metadata = {'policy_identity': self.decision_identity} if self.decision_identity else {}
+                self.record('decision', decision_id=f'd{count}', source=source, bin=bin_id, candidates=ordered, excluded=excluded, observation_revision=rev, proposal=dest, validation={'accepted': True, 'reason': 'legal_candidate'}, explanation='external_destination' if metadata else 'uniform_legal_random' if policy == RANDOM_POLICY else 'ascending_policy_key', **metadata)
             yield from self.transfer(source, dest, bin_id, purpose, op, retract=purpose != 'target')
             if purpose == 'target':
                 return

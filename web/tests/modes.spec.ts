@@ -104,3 +104,28 @@ test('matrix overview selects case and seed and reopens the selected trajectory'
   await page.reload();await expect(page.locator('#studyOverview')).toBeVisible();
   await expect(page.locator('#studyFinding')).toContainText('2 / 2');await expect(page.locator('#studyTable')).toContainText('子結果目前不可用');
 });
+
+test('Random failure preserves the heuristic pair and never substitutes zero cost',async({page})=>{
+  const native=JSON.parse(execFileSync('./.venv/bin/python3',['-c',`import json,tempfile
+from asrs.domain import S2_POLICIES,RANDOM_POLICY
+from asrs.s2 import run_trajectory,read_result
+from asrs.s2_study import evaluate_s2
+def run(spec):
+    if spec['policy']==RANDOM_POLICY: raise RuntimeError('injected_random_failure')
+    return run_trajectory(spec)
+root=tempfile.mkdtemp()
+s=evaluate_s2(root,seeds=[0],tasks=2,policies=S2_POLICIES,horizon=1000000,wall_budget=60,run_fn=run)
+runs=[read_result(slot['run_id'],root) for slot in s['slots'] if slot['available']]
+print(json.dumps({'study':s,'runs':runs}))`],{cwd:'..',encoding:'utf8'}));
+  await page.route('**/api/s2/studies/'+native.study.experiment_id,route=>route.fulfill({json:native.study}));
+  for(const run of native.runs)await page.route('**/api/s2/runs/'+run.run_id,route=>route.fulfill({json:run}));
+  await page.goto('/?comparison='+native.study.experiment_id);
+  await expect(page.locator('#scopeBadge')).toHaveText('比較未完整');
+  await expect(page.locator('#message')).toContainText('injected_random_failure');
+  await expect(page.locator('#overallTable thead')).toContainText('Random');
+  const total=page.locator('#overallTable tbody tr').first();
+  await expect(total.locator('td').nth(3)).toHaveText('—');
+  await expect(total.locator('td').nth(5)).toHaveText('—');
+  await expect(page.locator('#overallFinding')).toContainText('Random 總時間 —');
+  await expect(page.locator('#taskDetail [data-task-replay="random_legal_stack_v1"]')).toBeDisabled();
+});
