@@ -116,7 +116,8 @@ def inventory(world):
             'depth_histogram': histogram, 'top_accessible': sum(h > 0 for h in heights.values())}
 
 
-def _start_trajectory(spec, *, trace=False, proposal=None, observed_stop=None, decision=None):
+def _start_trajectory(spec, *, trace=False, proposal=None, observed_stop=None, decision=None,
+                      decision_identity=None):
     """Build the authoritative S2 process; callers advance only this salabim env."""
     validate_spec(spec)
     spec = wire_numbers(deepcopy(spec))
@@ -202,7 +203,7 @@ def _start_trajectory(spec, *, trace=False, proposal=None, observed_stop=None, d
                         started=started, horizon=spec['stops']['horizon_ms'],
                         wall_budget=float('inf') if observed_stop else spec['stops']['wall_seconds'],
                         intervals=intervals, phase_done=phase_done, action=action,
-                        check_wall_after=False, decision=decision)
+                        check_wall_after=False, decision=decision, decision_identity=decision_identity)
 
     initialized = False
 

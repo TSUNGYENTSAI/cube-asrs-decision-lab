@@ -52,6 +52,21 @@ uv run asrs --s2-study
 uv run asrs --replay-s2 RUN_ID
 ```
 
+## Relocation environment and randomized scenarios
+
+The model-agnostic destination interface runs 100 persistent tasks with either
+existing baseline and independently seeded inventory/demand. It exposes immutable
+current physical context, legal actions and raw time/lifecycle data. Neural
+observations, reward design and PPO remain future owner-led research.
+
+```bash
+uv run --locked python scripts/check-environment.py
+```
+
+This executes fixed-fixture Gate A before randomized Gate B and writes exact
+inputs, action-replay episodes, paired results and step profiles under
+`artifacts/rl-environment/`. See the [API, scenario contract and measured evidence](docs/RL_ENVIRONMENT.md).
+
 ## Checks
 
 ```bash

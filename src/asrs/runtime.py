@@ -13,7 +13,7 @@ class StopRun(Exception):
 class Executor(sim.Component):
     def setup(self, *, world, record, sequence, started, horizon, wall_budget,
               intervals=None, phase_done=None, stop_at_ws=False, action=None, check_wall_after=True,
-              decision=None):
+              decision=None, decision_identity=None):
         self.world, self.config, self.record, self.sequence = world, world.config, record, sequence
         self.started, self.horizon, self.wall_budget = started, horizon, wall_budget
         self.intervals, self.phase_done, self.stop_at_ws = intervals, phase_done, stop_at_ws
@@ -24,6 +24,7 @@ class Executor(sim.Component):
         self.action = action
         self.check_wall_after = check_wall_after
         self.decision = decision
+        self.decision_identity = decision_identity
 
     def now(self):
         return int(self.env.now())
@@ -132,7 +133,8 @@ class Executor(sim.Component):
                 except Rejected as error:
                     self.record('rejection', decision_id=f'd{count}', source=source, bin=bin_id, candidates=ordered, excluded=excluded, observation_revision=rev, proposal=dest, validation={'accepted': False, 'reason': str(error)})
                     raise StopRun('policy_error', str(error))
-                self.record('decision', decision_id=f'd{count}', source=source, bin=bin_id, candidates=ordered, excluded=excluded, observation_revision=rev, proposal=dest, validation={'accepted': True, 'reason': 'legal_candidate'}, explanation='ascending_policy_key')
+                metadata = {'policy_identity': self.decision_identity} if self.decision_identity else {}
+                self.record('decision', decision_id=f'd{count}', source=source, bin=bin_id, candidates=ordered, excluded=excluded, observation_revision=rev, proposal=dest, validation={'accepted': True, 'reason': 'legal_candidate'}, explanation='external_destination' if metadata else 'ascending_policy_key', **metadata)
             yield from self.transfer(source, dest, bin_id, purpose, op, retract=purpose != 'target')
             if purpose == 'target':
                 return

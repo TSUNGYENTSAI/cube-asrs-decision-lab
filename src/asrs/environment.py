@@ -33,9 +33,9 @@ class PolicyIdentity:
     checkpoint_digest: str | None = None
 
     def __post_init__(self):
-        if not self.id or not self.implementation:
+        if not isinstance(self.id, str) or not isinstance(self.implementation, str) or not self.id or not self.implementation:
             raise ValueError('policy_identity_required')
-        if self.checkpoint_digest is not None and (len(self.checkpoint_digest) != 64 or
+        if self.checkpoint_digest is not None and (not isinstance(self.checkpoint_digest, str) or len(self.checkpoint_digest) != 64 or
                 any(c not in '0123456789abcdef' for c in self.checkpoint_digest)):
             raise ValueError('invalid_checkpoint_digest')
 
@@ -86,6 +86,8 @@ class RelocationEnvironment:
     def __init__(self, identity: PolicyIdentity, *, horizon_ms=10_000_000, wall_seconds=60):
         if not isinstance(identity, PolicyIdentity):
             raise TypeError('PolicyIdentity required')
+        if identity.id in POLICIES and identity != BaselinePolicy(identity.id).identity:
+            raise Rejected('reserved_baseline_identity_mismatch')
         self._identity = identity
         self._horizon, self._wall = horizon_ms, wall_seconds
         self._ready = False
@@ -105,7 +107,8 @@ class RelocationEnvironment:
         self._tail = 0
         self._result = None
         self._env, self._world, self._executor, self._advance, self._finish = _start_trajectory(
-            self._spec, decision=self._pause, observed_stop=self._observed_stop)
+            self._spec, decision=self._pause, observed_stop=self._observed_stop,
+            decision_identity=asdict(self._identity) if self._identity.id not in POLICIES else None)
         self._ready = True
         self._advance()
         elapsed = int(self._env.now())
@@ -116,7 +119,8 @@ class RelocationEnvironment:
         return self._complete(elapsed)
 
     def _pause(self, executor, target, source, blocker):
-        legal = tuple(s for s in ACTIONS if s in {c['stack'] for c in self._world.candidates(source)[0]})
+        candidates = {c['stack'] for c in self._world.candidates(source)[0]}
+        legal = tuple(s for s in ACTIONS if s in candidates)
         self._context = DecisionContext(self._world.revision, int(self._env.now()), target,
             blocker, source, freeze(self._world.snapshot()), legal, ACTIONS,
             tuple(s in legal for s in ACTIONS))

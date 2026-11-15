@@ -152,3 +152,64 @@ def test_model_failure_is_not_policy_failure(monkeypatch):
     t = env.reset(fixture(), ['B00'])
     assert t.outcome == 'model_error'
     assert 'synthetic_failure' in t.reason
+
+
+def test_reserved_baseline_identity_and_replay_never_calls_policy(monkeypatch):
+    with pytest.raises(Rejected, match='reserved_baseline'):
+        RelocationEnvironment(PolicyIdentity(POLICIES[0],'a-custom-policy'))
+    result = run_baseline(fixture(), ['B00'])
+    def forbidden(*args): raise AssertionError('replay must consume actions')
+    monkeypatch.setattr(BaselinePolicy,'__call__',forbidden)
+    assert replay_actions(result)['digests'] == result['digests']
+
+
+def test_saved_context_and_detached_inputs_do_not_follow_world_mutation():
+    scenario, requests = fixture(), ['B00','B03']
+    adapter = BaselinePolicy()
+    env = RelocationEnvironment(adapter.identity)
+    t = env.reset(scenario,requests)
+    c = t.context
+    stacks = c.state['stacks']
+    frozen_before = tuple(stacks.items())
+    scenario['stacks']['S0']['bins'].clear()
+    requests.clear()
+    t = env.step(adapter(c))
+    assert tuple(stacks.items()) == frozen_before
+    while t.context:
+        t = env.step(adapter(t.context))
+    assert env.result['summary']['completed'] == 2
+
+
+def test_wall_interruption_after_a_recorded_decision_replays_logical_cutoff(monkeypatch):
+    import asrs.s2 as s2
+    clock = [0.0]
+    adapter = BaselinePolicy()
+    env = RelocationEnvironment(adapter.identity,wall_seconds=1)
+    with monkeypatch.context() as m:
+        m.setattr(s2.time,'monotonic',lambda:clock[0])
+        t = env.reset(fixture(), ['B00'])
+        assert t.context is not None
+        clock[0] = 2.0
+        t = env.step(adapter(t.context))
+    assert t.outcome == 'wall_time_interruption'
+    assert len(env.result['actions']) == 1
+    assert replay_actions(env.result)['digests'] == env.result['digests']
+
+
+def test_custom_actions_drive_authoritative_physics_without_baseline_selection():
+    identity = PolicyIdentity('last-legal-stack-v1','synthetic-test-policy-v1')
+    env = RelocationEnvironment(identity)
+    t = env.reset(fixture(), ['B00','B03','B26'])
+    while t.context:
+        t = env.step(max(t.context.legal_candidates))
+    episode = env.result
+    canonical,trace = run_trajectory(make_spec(workload=['B00','B03','B26']),trace=True,
+        proposal=lambda o,c:(max(x['stack'] for x in c),o.revision))
+    assert episode['tasks'] == canonical['tasks']
+    assert episode['summary'] == canonical['summary']
+    assert episode['final_state'] == trace['records'][-1]['snapshot']
+    assert episode['digests']['state'] == canonical['digests']['state']
+    assert episode['digests']['metrics'] == canonical['digests']['metrics']
+    assert episode['digests']['events'] != canonical['digests']['events']  # custom provenance
+    assert episode['actions'] != run_baseline(fixture(),['B00','B03','B26'])['actions']
+    assert replay_actions(episode)['digests'] == episode['digests']
