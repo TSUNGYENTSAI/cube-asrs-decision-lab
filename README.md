@@ -105,4 +105,12 @@ The existing Workbench offers O50 / Reference / O86 / Skew / H500 and a five-cas
 
 Run the approved 100-trajectory matrix with `.venv/bin/asrs --s25 --output artifacts/s25`. Each case/seed shares the same 500 random draws, stored exactly as integer numerators over 2^53, with policy-independent resolved requests. Seed-block bootstrap uses 20,000 common resamples (seed 20261109); H500 sensitivity uses per-request cost. The matrix verifies every run by deterministic replay and checks all 20 Reference/H500 task-100 prefixes. Open `/?matrix=<experiment_id>` with the API artifact root pointing at that output directory. Native child runs and indices must travel together; replay also requires the recorded source/dependency identity.
 
+Use original implementations and synthetic scenarios, or appropriately licensed public sources. Never import former-employer code, documents, configurations, diagrams, customer data or proprietary algorithms, including into this private repository.
+
+## Research beyond M1
+
+The project has a longer-term **experiment-first** direction; M1 is a deliberately bounded ASRS study, not a general experiment engine. The following are research planning documents and **do not alter M1 scope or acceptance**:
+
+- [Optimization Research Catalog](docs/research/OPTIMIZATION_RESEARCH_CATALOG.md) — 24 proposed optimization questions across inventory/relocation, orders/tasks, multi-robot coordination, resources and joint policies; staged dependencies and S2 long-horizon study hypothesis.
+- [Experiment-first Platform Principles](docs/research/EXPERIMENT_FIRST_PLATFORM_PRINCIPLES.md) — stable ownership/evidence boundaries and three targeted extensibility-review questions; future domain capabilities require separate approval.
 Current controlled evidence and review: [S2.5 research](docs/S25_RESEARCH.md).
