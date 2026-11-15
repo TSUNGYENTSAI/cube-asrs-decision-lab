@@ -1,28 +1,16 @@
 # M1 Architecture — Single-target Top-access Retrieval Experiment
 
-**狀態（2026-11-07）：**M1 scope 與三組 defaults 已獲 Owner Implementation Go；目前進行 Phase 0 Engineering Handoff。PR #1 仍為 Draft，待 ChatGPT Review 與 owner 明確 Merge 決策。尚無 simulator、runtime tests 或實測結果。
+本文定義已實作的 M1 獨立取箱語意。現行介面規格集中於 [Comparison workspace](COMPARISON_WORKSPACE.md)；[runtime handoff](M1_IMPLEMENTATION_HANDOFF.md) 說明 M1 API／CLI 與目前檢查。
 
-## 1. 現行規格與授權
-
-本文是 M1 的唯一技術規格入口。保留原檔路徑以維持既有引用；檔名中的 PROPOSAL 不代表下列已採納 defaults 仍待選型。
-
-Owner 已明確同意「三組預設及 M1 Implementation Go」：
+## 1. 現行技術範圍
 
 1. **Fixture `m1-grid27-v1`：**§2 exact B00–B26 mapping、3×3×4、R0=(1,0)、W0=(1,-1) 與專用 dock edge。
 2. **Motion `m1-motion-v1` 與 policies：**§§4–5 的 X-then-Y、synthetic timing、Grip completion custody、WS Release terminal、Nearest / Emptiest exact keys 與逐次驗證。
-3. **Implementation stack：**Python + salabim explicit yield、TypeScript + Three.js + Vite、薄 localhost FastAPI、immutable completed/terminal artifacts。
+3. **Implementation stack：**Python + salabim explicit yield、TypeScript + Three.js + Vite、薄 FastAPI、immutable completed/terminal artifacts。
 
-最新執行順序為：**Phase 0 整理文件與 A/B/C Issue 草稿 → ChatGPT 一次 Review → owner 決定 Merge PR #1 → 建立 A/B/C Issues → A → B → C，各自一張交付 PR。**既有 [Issue #3](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/issues/3) 是 M1 Tracking Issue。M1 scope Go 與 Merge 授權分開。
+M1 每個 target／policy 使用全新 world，於 target 交付工作站時結束。S2 的連續取箱／歸還另依 [S2 contract](S2_ARCHITECTURE_CONTRACT.md)。目前 browser 在同一工作區提供 Independent Retrieval 與 Persistent Tasks；M1 保留指定 Bin、27-target 比較及 headless／API 能力。
 
-Codex 執行與提供證據；ChatGPT Review 文件、Issues、UI/UX 與實作證據；owner 做最終產品與 Merge 決策。三份 Issues 在建立前一次 Review，範圍內不需 owner 逐張再批准。A 必須基於包含核准規格的 `main`；本輪不寫 Domain code。
-
-最小完整 M1：**固定 scene → 任意 bin / seeded Random Target → Nearest 或 Emptiest → target 交 WS → 結果與同一 run 的真實 3D replay → 27-target paired comparison**。A 的 headless correctness 不能單獨代表 M1 完成。
-
-### 1.1 文件與 UX precedence
-
-- 本文 §§2–9 定義技術語意與 C1–C9；[Engineering Handoff](M1_IMPLEMENTATION_HANDOFF.md) 定義交付分工與 Issue 草稿，不能另改 domain 規格。
-- [PR #2](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/pull/2) 的 M1 UX revision 已在 `b6d3bdb` 完成一版，已完成 [UI/UX scope Review](https://github.com/TSUNGYENTSAI/cube-asrs-decision-lab/pull/2#pullrequestreview-5813143623)，無阻擋設計修改；待 owner Merge 決策。維持單一工作區；SVG mock 是 **Concept / Not Implemented**。此狀態不阻擋 A；B 使用此已對齊並 Review 的 UX baseline；實質 UX 修改仍需 Review。Merge 權仍在 owner。
-- 本文所有手算為 acceptance oracle；runtime、3D、policy results 與效能尚未驗證。已採納規格不等同驗收通過。
+本文手算是固定模型的 oracle，不能當成既有實測 KPI。文件、設計與自動檢查不代表 owner acceptance；Merge 由 owner 決定。
 
 ## 2. 固定場景、Trial 與 Experiment
 
@@ -104,7 +92,7 @@ stack / robot / WS membership 是 custody 的 authority；bin-location lookup �
 - TypeScript + Three.js + Vite 提供真實 3D、camera controls 與 mesh picking；少量 HTML controls，不預建大型 state framework。
 - 薄 localhost FastAPI 只驗證 request、呼叫同一 headless runner、讀 artifacts；不新增另一套 simulation 或 metrics 計算。
 - 使用 completed / terminal artifacts；不做 WebSocket、job queue、live simulation control、database 或通用 engine/plugin registry。
-- 依賴版本、相容性與 license notices 由各 implementation PR 鎖定並提供驗證。此處記錄已採納選型，未宣稱整合成功。公開背景來源見 §13。
+- 依賴版本、相容性與 license notices 由各 implementation PR 鎖定並提供驗證。此處記錄已採納選型，未宣稱整合成功。公開背景來源見 §11。
 
 ## 4. Operation / Timing Model
 
@@ -247,7 +235,7 @@ Random Target 可用固定 Python RNG implementation/version + seed + draw index
 
 ### 7.1 最小可落地 artifact
 
-推薦一個 run 資料夾：`manifest.json`、`records.jsonl`、`summary.json`。這是建議序列化格式，A 實作時 version/pin；不是已存在檔案。必需 evidence 語意如下，B/C 共用 A 的版本。snapshot 直接嵌在小型 boundary records，避免先建 checkpoint index / database。experiment 另有 target list、pair mapping 與 summary，可直接指到 run artifacts。
+每個 M1 run 保存一份 `asrs-run-v1` JSON，包含 manifest、records、intervals、summary 與 digests；實際格式見 [Artifact contract](RUN_ARTIFACT_V1.md)。Snapshot 嵌在 boundary records，不建立 checkpoint database。Evaluation index 包含 target list、pair mapping 與 summary，引用這些原生 run artifacts。
 
 | 契約 | 必需資訊 |
 | --- | --- |
@@ -280,40 +268,15 @@ Play/Pause/Step/Seek/Reset Replay 都讀同一 run；Reset Replay 回該 artifac
 
 normalized evidence digest 忽略 run ID / wall timestamps 等 execution metadata，但保留 initial state、policy、decisions、operations、simulation times、outcomes。headless 與 UI 呼叫相同 runner 時應相同；replay 與 server boundary state 必須一致。
 
-## 8. 真實 3D Viewer 與最小交付流程
+## 8. Browser and transport boundaries
 
-### 8.1 M1 必須呈現的內容
+The current interaction design is defined in [Comparison workspace](COMPARISON_WORKSPACE.md). The browser uses one shared workload and both policies, paired results first, with selected-task 3D on demand. Independent Retrieval in the same workspace invokes native M1 trials / evaluation; M1 also remains available through its API and CLI.
 
-1. 原創 3D grid frame、27 個可辨識 bins、single-cell robot、gripper / cargo、edge WS；rotate / zoom / pan。
-2. 可點選埋藏 bin。推薦 **layer cutaway**：使用者選一個可見 z-layer，隱藏其上層與遮擋 frame，讓該層 bin 可被 ray pick；選取後顯示 bin ID / source / original depth。隱藏只是視圖，不會移走 blockers。
-3. Run 時可看到到 source、抓取、提起、XY 搬運、放下、回收空爪，再到 WS 交接。當前 blocker / target / destination 與 decision 可以被選取；失敗也能 replay。
-4. 在 comparison row 點某 policy 的 run，載入同一 artifact；timeline / inspector 顯示 candidate capacities、distance、tie-break、當前 custody / phase。
-5. 原始 depth 分組結果與每 target pair；尚未有結果時顯示「待執行」，不放假數值。
+The server validates input and invokes the existing runner. The browser never supplies simulated state as truth. M1 evaluation still uses fresh independent trials; S2 comparison uses persistent trajectories under its separate contract. Synchronous execution and the existing execution lock are sufficient; do not add a queue or fabricated progress.
 
-選中 lower layer 時，cutaway 不可讓 hidden occluder 仍先被 picking 命中；camera drag 也不能誤判 click target。播放時 cutaway 若隱藏 moving bin，應以高亮 cargo overlay 或暫時顯示該 bin 維持可檢視性，且不另建第二個 mesh representation 當作第二個實體。
+Viewer state, pose and custody come from recorded snapshots and intervals. Hidden layers must not create duplicate cargo or affect simulation state. Camera movement and visual controls do not mutate the saved result.
 
-### 8.2 Minimal transport contract
-
-建議僅兩個執行入口與一個 artifact 讀取入口：single trial（fixture + resolved target + policy）、evaluation（fixture + resolved target list + two policies）、read run by ID。具體 HTTP paths 是可逆實作選擇；boundary semantics 固定如下：
-
-- server validates fixture/target/policy IDs，呼叫相同 headless runner；不接受 browser 傳來「已移動 bins」作為 truth。
-- evaluation 序列執行 fresh runs；回傳 result/pair index，全部 artifact 皆可讀。localhost 一次只接一個 execution request，UI disabled/服務回 busy 即可，不建排程 queue。
-- 這個小 scope 先 request/response；沒有長駐訂閱、live simulation control、auth、遠端共享或 deployment。若測得 54 trials 等待不可接受，再討論進度 transport，不先開框架。
-
-### 8.3 現在能固定 vs 等待 UI Review
-
-| 已固定的 implementation contract | 可等待第一次 UI Review / 可逆實作選擇 |
-| --- | --- |
-| stable bin/stack/run/decision IDs；固定 initial scene 與 per-trial reset | panel 位置、色彩、camera presets、cutaway 控制樣式 |
-| Grip/Release custody、phase timing、WS receipt terminal；domain Z-up | renderer mesh 美術、細微 spacing、highlight 動畫 |
-| Nearest/Emptiest exact keys；每步重驗容量 | policy 說明文字、候選表顯示密度 |
-| manifest / snapshot / interval / failure / pair references | precise transport paths、檔案下載 UI、圖表或 table 的版型 |
-| 同一 artifact 驅動 replay、metric row 可指向 run/decision | timeline styling、鍵盤捷徑、inspection 預設欄位 |
-| 3D、手動與 Random Target、基本比較都是 M1 必需 | 不等待完整三模式 dashboard、layout editor 或精緻 CAD |
-
-UI Review 要驗證能選到四種 original depths、能理解 robot 正在取哪個 bin、能從比較找到該 run 的 decision；它不應重新決定 custody、policy 或計時數據。若 prototype 暴露缺少的必要 evidence，再精確修契約。
-
-## 9. Acceptance 與手算 Oracle（全部待實作）
+## 9. Acceptance 與手算 Oracle
 
 ### 9.1 必要反例與測試
 
@@ -327,7 +290,7 @@ UI Review 要驗證能選到四種 original depths、能理解 robot 正在取�
 | C6 Claims / invalid action | 對同一最後空位發第二個 claim，隔離 robot busy 條件；non-top Grip、full stack Release、重複 completion | reject / model error 且不重複 mutation；不需要為了此測試加入 multi-robot scheduler |
 | C7 Pair isolation | 27 targets ×2，改 run order，再重跑 | 54 slots 都存在；每 run 相同 initial hash；每 policy depth counts=9/8/6/4、successful blocker總數=32；沒有跨 trial 殘留 |
 | C8 Evidence / 3D | headless vs UI；seek 到 Grip / Release 前後及 mid-raise；broken seq/hash | state/pose 邊界一致；viewer 不呼叫 policy；broken artifact 明確拒絕；cargo 只畫一次 |
-| C9 Real user flow | 3D cutaway 選 bottom bin、Random Target、雙 policy evaluation、點 row replay、reset replay | 真實執行結果，resolved target 相同；reset 不改原 run；可旋轉／選取埋藏 bin，非預錄固定動畫 |
+| C9 Current user flow | 共同 workload 執行雙策略、配對表選任務、按需重播、切換策略 | 真實結果；同一請求的雙策略成本；重播限定該任務邊界；不改寫原結果 |
 
 C3 的測試變體採 F=3：height `[4,4,4;4,4,4;3,3,3]`，source S0、target bottom；不足變體 F=2：`[4,4,4;4,4,4;4,3,3]`。以全新 synthetic IDs 依同一 row-major 規則建立；不使用任何現場資料。它們是 domain acceptance fixtures，不要求增加 UI sensitivity study。
 
@@ -343,63 +306,31 @@ C3 的測試變體採 F=3：height `[4,4,4;4,4,4;3,3,3]`，source S0、target bo
 
 這些數字是本文規格的手算預期，**不是 simulator 實測或實驗結果**，不放到 UI 當既有 KPI。實作若不同，要用 trace 對帳找出規格或實作問題，不能硬改 metric 迎合數字。也不能由 B00 一個 case 推論所有 targets 的排名。
 
-### 9.3 Manual demo 與證據
+### 9.3 Current browser review
 
-實作後 reviewer 應能：開啟 `m1-grid27-v1` → cutaway 選 B00 → Nearest Run → 確認三次 blocker 決策 → 在 Grip / Raise / WS Release 逐步播放 → 同 target 跑 Emptiest → 對照兩個真實 run → 跑 27-target evaluation → 按 depth 分組 → 任一 row 跳原 run。再用 synthetic failure fixture 檢查 no-destination outcome 與 partial trace。
+Follow the [current comparison flow](COMPARISON_WORKSPACE.md): execute both policies on one workload, read aggregate costs and task deltas, select a request, and optionally replay that task under either policy. Runtime counterexamples remain covered by the existing Python checks; do not restore obsolete M1 browser controls to satisfy old demos.
 
-Implementation PR 應附實際執行命令、pinned versions/commit、測試結果、fixture/hash、sample success/failure artifacts、3D 截圖或短 GIF 與文字 trace。概念圖或手算不可替代這些 evidence。
+## 10. Current runtime decisions
 
-## 10. 一個 M1，三個交付 PR
+- Exact fixture, phase costs, Grip/Release custody, policy keys and per-step capacity revalidation remain defined by §§2–5.
+- M1 trials end at workstation receipt and reset the world between independent trials. M1 evaluation retains 27 target pairs / 54 runs and original-depth summaries.
+- S2 retrieval/return and persistent trajectories use the [S2 contract](S2_ARCHITECTURE_CONTRACT.md), with separate compact results and comparison units.
+- Python/salabim remains the execution engine; FastAPI is a thin bridge. The TypeScript/Three.js viewer reads recorded results and never simulates policy decisions.
+- The [current workspace](COMPARISON_WORKSPACE.md) integrates single-target and all-target Independent Retrieval with Persistent Tasks in one interface. Startup and current checks are in [README](../README.md); M1 runtime usage and current checks are in [runtime handoff](M1_IMPLEMENTATION_HANDOFF.md).
 
-| 交付 | 責任與驗收 | 依賴 |
-| --- | --- | --- |
-| A — Domain / DES | C1–C6、single-trial runner、per-run metrics、versioned artifacts、B00 timing ledger；提供 B/C 可用的真實 evidence | PR #1 經 Review 與 owner 授權 Merge 後，由 `main` 開分支 |
-| B — 3D / Replay | C8、C9 的單 trial 流程；薄 trial/artifact bridge、真實 3D selection、Random Target、read-only replay | A 合入；PR #2 完成 M1 UX 對齊與 Review |
-| C — Experiment / UX Integration | C7、C9 的 Compare All → result row → 同一 run；54 slots、27 pairs、depth summaries、整合驗收 | A/B 合入；呼叫 A runner 與 B viewer |
-
-交付細節、責任邊界、C1–C9 coverage 與三份待 Review 草稿見 [Engineering Handoff](M1_IMPLEMENTATION_HANDOFF.md)。每張 PR 提供獨立證據；Tracking Issue #3 只在 A+B+C 全部交付並覆蓋 C1–C9 後關閉。A 或 B 不得使用 `Closes #3` 提早關閉整個 M1。
-
-後續僅保留方向：M2 研究 WS service / return / 連續 requests；M3 研究多 robot / resource claims 與最低碰撞安全。Grid/WS scaling、traffic、其他 policies 依證據另行決策。這些不屬於 A/B/C。
-
-## 11. Implementation Issue 草稿入口
-
-下列三份草稿均**尚未建立 GitHub Issue**：
-
-- [A — Domain / DES](issues/M1_A_DOMAIN_DES.md)
-- [B — 3D / Replay](issues/M1_B_3D_REPLAY.md)
-- [C — Experiment / UX Integration](issues/M1_C_EXPERIMENT_UX.md)
-
-ChatGPT 在建立前一次 Review 三份草稿與文件一致性。修訂留在本 PR；不另開文件清理 Issue。owner 授權 Merge PR #1 後才建立子 Issues 並回填 Tracking Issue 的連結。
-
-## 12. 現行決策摘要
-
-| ID | 狀態與決策 |
-| --- | --- |
-| D1 Milestone | 已確認：一個完整 M1；A/B/C 三張交付 PR，非三個產品里程碑 |
-| D2 Scene | 已採納：§2 exact fixture、R0/W0、per-trial reset |
-| D3 Operation/time | 已採納：§4 phases、costs、Grip custody、WS Release terminal、stop ordering |
-| D4 Feasibility/policies | 已採納：§5 exact keys、source exclusion、claims、逐次 revalidation、no fallback |
-| D5 Trial boundary | 已確認：receipt 結束；無 SKU/service/return/restore，下一 trial 重建 world |
-| D6 Stack | 已採納：Python/salabim、TS/Three.js/Vite、FastAPI；同一 runner |
-| D7 Evidence | M1 contract：§7 snapshots/intervals、terminal partial evidence、同一 artifact 的 metrics/replay；A 固定 serialization version |
-| D8 UI | 已確認：真實 3D 與 buried selection；PR #2 M1 revision 已完成 scope Review，待 owner Merge；排版為可逆選擇 |
-| D9 Evaluation | 已確認：27 independent target pairs、54 runs、original-depth 分組；無 continuous throughput |
-
-尚待完成的是 handoff Review、design Merge 決策及實作驗收，沒有另一輪 fixture / motion / stack 選型前置作業。若實作發現契約不足，提出具體 evidence 與最小修訂；不能在程式裡默改 timing、policy 或驗收定義。
-
-## 13. Clean-room、驗證狀態與 review 方法
+## 11. Clean-room、驗證狀態與 review 方法
 
 27-bin IDs、dock、gripper model 與 timing constants 是本專案原創 synthetic model。只使用本專案材料與適當授權的公開來源；不得引入 former-employer code/documents、未批准報告、CAD、customer data 或 performance metrics。
 
-### 13.1 Public references
+### 11.1 Public references
 
 - [Ocado Robot](https://ocadointelligentautomation.com/systems/robot)、[Ocado Grid](https://ocadointelligentautomation.com/systems/grid)：只確認公開的 single-cell / top-grid 概念背景；不取其幾何、速度、吞吐、控制或 route implementation。本文的 dock、custody、phase durations 不是 Ocado 規格。
-- [salabim Overview](https://www.salabim.org/manual/Overview.html)：DES / process mode 的選型依據；尚未執行整合。
+- [salabim Overview](https://www.salabim.org/manual/Overview.html)：DES / process mode 的選型依據；執行證據見 handoff。
 - [Three.js Raycaster](https://threejs.org/docs/pages/Raycaster.html)、[OrbitControls](https://threejs.org/docs/pages/OrbitControls.html)：3D picking / camera 能力參考；不複製 example code、模型或資產。
 - [FastAPI First Steps](https://fastapi.tiangolo.com/tutorial/first-steps/)：薄 HTTP bridge 的能力參考；沒有採用 cloud 或平台功能。
 
 實作時記錄依賴版本並核對 license/notice；公開可讀不等同可任意複製。
 
-### 13.2 驗證狀態
+### 11.2 驗證狀態
 
-Phase 0 只整理現行規格、責任與驗收對應；文件檢查不等於 runtime acceptance。所有 executable fixtures、simulator tests、3D render、performance 與 policy measurements 仍待 A/B/C implementation PR 提供實際證據。
+目前操作與驗證方式見 [Runtime Handoff](M1_IMPLEMENTATION_HANDOFF.md) 與 [README](../README.md)。文件檢查、概念圖與 Codex self-checks 不替代獨立 Review 或 owner runtime acceptance。
