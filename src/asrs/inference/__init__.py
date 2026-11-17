@@ -1,4 +1,4 @@
-"""Home for future NN architecture, checkpoint loading and frozen forward passes.
+"""Observation encoding, NN architecture, checkpoints and frozen inference.
 
 Decision interfaces and heuristic strategies live in asrs.strategies.
 """

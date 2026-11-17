@@ -67,7 +67,24 @@ with the Python and Jupyter extensions. Run `uv sync --locked --extra notebook`
 and select this project's `.venv/bin/python` kernel, then Run All. The notebook
 samples real early/middle/late relocation decisions and displays raw stack state,
 candidate features and legal masks. Observation V0 design is left as a worksheet;
-no encoder or training pipeline is implemented.
+the notebook does not perform model training.
+
+## Neural decision experiments
+
+A config-driven Distance V0 + Tiny MLP + Nearest behavior-cloning path reuses the
+existing simulator. It preserves raw decision records for representation research,
+selects checkpoints on validation loss and evaluates both held-out action agreement
+and paired full trajectories after reloading the checkpoint.
+
+```bash
+uv run --locked --extra neural asrs-neural run \
+  --config experiments/neural/distance_bc.json \
+  --dataset artifacts/neural/datasets/nearest.json \
+  --output artifacts/neural
+```
+
+[Neural experiment contracts and commands](docs/NEURAL_EXPERIMENTS.md) explain
+separate collect/train/evaluate steps, data splits, artifacts and interpretation.
 
 ## Headless commands
 
