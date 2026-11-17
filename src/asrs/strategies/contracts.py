@@ -23,6 +23,10 @@ class DecisionContext:
     source: str
     state: dict  # Detached World snapshot; edits cannot change the simulation.
     candidates: tuple[Candidate, ...]
+    # All action stacks, including illegal destinations; detached grid (x, y).
+    stack_positions: dict[str, tuple[int, int]]
+    # Raw Manhattan grid distances from source; legality is separate.
+    stack_distances: dict[str, int]
 
     @property
     def legal_candidates(self):

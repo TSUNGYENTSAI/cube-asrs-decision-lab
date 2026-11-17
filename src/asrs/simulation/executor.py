@@ -209,13 +209,18 @@ class Executor(sim.Component):
                     )
                     raise StopRun("infeasible", "no_legal_destination")
                 context = DecisionContext(
-                    world.revision,
-                    self.now(),
-                    target,
-                    bin_id,
-                    source,
-                    world.snapshot(),
-                    tuple(Candidate(**c) for c in candidates),
+                    revision=world.revision,
+                    time_ms=self.now(),
+                    target=target,
+                    blocker=bin_id,
+                    source=source,
+                    state=world.snapshot(),
+                    candidates=tuple(Candidate(**c) for c in candidates),
+                    stack_distances=world.stack_distances(source),
+                    stack_positions={
+                        stack: tuple(data["xy"])
+                        for stack, data in self.config["stacks"].items()
+                    },
                 )
                 if self.decision is not None:
                     dest, rev = yield from self.decision(self, context)

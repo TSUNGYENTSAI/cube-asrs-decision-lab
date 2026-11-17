@@ -22,7 +22,9 @@ construct the classes directly. No strategy reads files or computes fingerprints
 `strategies/contracts.py` defines the context and a small `RelocationStrategy`
 protocol. Candidate records are frozen dataclasses. The World snapshot is a
 plain detached dictionary; changing it does not change the simulation. Contexts
-contain current physical facts, without future workload or simulator handles.
+contain current physical facts and detached `stack_positions` for all nine action
+stacks, plus raw source-relative `stack_distances` computed by the same World
+method used for Candidate distances, without future workload or simulator handles.
 The step environment receives the same context used by normal simulation.
 
 `strategies/return_placement.py` contains `ReturnToTaskSource`: after workstation

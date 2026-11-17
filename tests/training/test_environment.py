@@ -40,6 +40,12 @@ def assert_parity(scenario, workload, policy):
         world.claims = dict(c.state["claims"])
         legal = {x["stack"] for x in world.candidates(c.source)[0]}
         assert set(c.legal_candidates) == legal
+        sx, sy = c.stack_positions[c.source]
+        assert set(c.stack_distances) == set(ACTIONS)
+        for stack, (x, y) in c.stack_positions.items():
+            assert c.stack_distances[stack] == abs(x - sx) + abs(y - sy)
+        for candidate in c.candidates:
+            assert candidate.distance == c.stack_distances[candidate.stack]
         assert c.action_ids == ACTIONS
         assert c.legal_mask == tuple(s in legal for s in ACTIONS)
         destination = adapter(c)
@@ -275,3 +281,64 @@ def test_environment_accepts_legal_action_under_caller_supplied_policy_id():
     destination = context.legal_candidates[-1]
     env.step(destination)
     assert env._actions[0]["destination"] == destination
+
+
+def test_context_positions_cover_all_actions_and_match_candidate_distances():
+    adapter = Nearest()
+    env = RelocationEnvironment(adapter.id)
+    context = env.reset(fixture(), ["B00"]).context
+
+    assert set(context.stack_positions) == set(context.action_ids)
+    assert context.source == "S0"
+    sx, sy = context.stack_positions[context.source]
+    distances = tuple(
+        abs(x - sx) + abs(y - sy)
+        for x, y in (context.stack_positions[stack] for stack in context.action_ids)
+    )
+    assert distances == (0, 1, 2, 1, 2, 3, 2, 3, 4)
+    assert tuple(context.stack_distances[stack] for stack in context.action_ids) == distances
+    assert not context.legal_mask[0]  # Source still has geometry, but is illegal.
+    assert not context.legal_mask[1]  # Full S1 still has geometry too.
+    for candidate in context.candidates:
+        assert candidate.distance == distances[context.action_ids.index(candidate.stack)]
+
+
+def test_context_position_edits_do_not_change_geometry_or_later_contexts():
+    scenario = fixture()
+    expected = {
+        stack: tuple(data["xy"]) for stack, data in scenario["stacks"].items()
+    }
+    adapter = Nearest()
+    env = RelocationEnvironment(adapter.id)
+    context = env.reset(scenario, ["B00"]).context
+    destination = adapter(context)
+    context.stack_positions["S0"] = (100, 100)
+    context.stack_positions.pop("S8")
+
+    next_context = env.step(destination).context
+    assert next_context is not None
+    assert next_context.stack_positions == expected
+    assert {
+        stack: tuple(data["xy"]) for stack, data in env._world.config["stacks"].items()
+    } == expected
+    assert {
+        stack: tuple(data["xy"]) for stack, data in scenario["stacks"].items()
+    } == expected
+    scenario["stacks"]["S0"]["xy"][0] = 99
+    assert next_context.stack_positions == expected
+
+
+def test_context_distance_edits_do_not_change_simulation_or_later_contexts():
+    adapter = Nearest()
+    env = RelocationEnvironment(adapter.id)
+    context = env.reset(fixture(), ["B00"]).context
+    destination = adapter(context)
+    expected = dict(context.stack_distances)
+    context.stack_distances[context.source] = 100
+    context.stack_distances.pop(destination)
+    assert env._world.stack_distances(context.source) == expected
+    assert adapter(context) == destination
+
+    next_context = env.step(destination).context
+    assert next_context is not None
+    assert next_context.stack_distances == expected
