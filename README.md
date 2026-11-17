@@ -85,6 +85,10 @@ uv run --locked --extra neural asrs-neural run \
 
 [Neural experiment contracts and commands](docs/NEURAL_EXPERIMENTS.md) explain
 separate collect/train/evaluate steps, data splits, artifacts and interpretation.
+[Model comparison notebook](notebooks/model_comparison.ipynb) compares a fixed
+Nearest linear rule (0 trainable parameters), learned Linear(9, 9) (90), and Tiny
+MLP (617) on the same data, including learning curves, weights and action agreement.
+Use `asrs-neural compare` for the same comparison without Jupyter.
 
 ## Headless commands
 

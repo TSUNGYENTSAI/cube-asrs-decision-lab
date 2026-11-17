@@ -10,7 +10,7 @@ def main():
         description="Neural decision research: collect, train, evaluate"
     )
     commands = parser.add_subparsers(dest="command", required=True)
-    for name in ("collect", "train", "run"):
+    for name in ("collect", "train", "run", "compare"):
         command = commands.add_parser(name)
         command.add_argument("--config", required=True, type=Path)
         command.add_argument("--dataset", required=True, type=Path)
@@ -35,7 +35,7 @@ def main():
             output = evaluate_run(args.run, read_dataset(args.dataset))
         else:
             config = validate_config(json.loads(args.config.read_text()))
-            if args.command in ("collect", "run"):
+            if args.command in ("collect", "run", "compare"):
                 dataset = collect_or_read(config["dataset"], args.dataset)
             else:
                 dataset = read_dataset(args.dataset)
@@ -44,7 +44,13 @@ def main():
                 "dataset_digest": dataset["dataset_digest"],
                 "coverage": dataset_coverage(dataset),
             }
-            if args.command in ("train", "run"):
+            if args.command == "compare":
+                from asrs.experiments.model_comparison import compare_models
+
+                path, report = compare_models(config, dataset, args.output)
+                output["comparison"] = str(path)
+                output["models"] = report["models"]
+            elif args.command in ("train", "run"):
                 directory = train_run(config, dataset, args.output)
                 output["run"] = str(directory)
                 if args.command == "run":
