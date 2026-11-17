@@ -5,7 +5,17 @@ from asrs.strategies.relocation import Nearest, Emptiest, Random
 
 
 def context(candidates):
-    return DecisionContext(0, 0, "B00", "B03", "S0", {}, tuple(candidates))
+    return DecisionContext(
+        revision=0,
+        time_ms=0,
+        target="B00",
+        blocker="B03",
+        source="S0",
+        state={},
+        candidates=tuple(candidates),
+        stack_positions={f"S{i}": (i % 3, i // 3) for i in range(9)},
+        stack_distances={f"S{i}": i % 3 + i // 3 for i in range(9)},
+    )
 
 
 def test_nearest_and_emptiest_make_different_choices_with_explicit_tie_breaks():

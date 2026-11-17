@@ -169,8 +169,16 @@ class World:
         self.revision += 1
         self.check()
 
-    def candidates(self, source):
+    def stack_distances(self, source):
+        """Raw Manhattan grid distances to all stacks, regardless of legality."""
         sx, sy = self.config["stacks"][source]["xy"]
+        return {
+            stack: abs(sx - data["xy"][0]) + abs(sy - data["xy"][1])
+            for stack, data in self.config["stacks"].items()
+        }
+
+    def candidates(self, source):
+        distances = self.stack_distances(source)
         candidates, excluded = [], []
         for name, data in self.config["stacks"].items():
             free = (
@@ -187,7 +195,7 @@ class World:
                     {
                         "stack": name,
                         "free": free,
-                        "distance": abs(sx - data["xy"][0]) + abs(sy - data["xy"][1]),
+                        "distance": distances[name],
                         "rank": data["rank"],
                     }
                 )

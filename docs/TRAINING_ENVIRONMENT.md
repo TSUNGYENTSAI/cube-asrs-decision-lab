@@ -30,10 +30,20 @@ for callers with a CLI/API policy ID. Custom strategies need a string `id` and
 ## Context and actions
 
 `DecisionContext` contains revision/time, target, blocker, source, a detached
-World snapshot and frozen `Candidate` records (stack, distance, free slots, rank).
+World snapshot, `stack_positions`, `stack_distances` and frozen `Candidate` records
+(stack, distance, free slots, rank). `stack_positions` maps every action stack ID
+to a grid `(x, y)` tuple copied from scenario geometry, including source and illegal
+destinations.
+`stack_distances` maps the same nine stack IDs to raw Manhattan grid distances
+from source (source distance is zero), including illegal destinations. The simulator
+owns this calculation, shared with Candidate distance; consumers do not need to
+recompute it. Iterate `action_ids` to align values with the action mask. Normalization
+and feature selection belong to a future encoder.
+Candidates continue to contain only legal destinations.
 `legal_candidates`, `action_ids` and `legal_mask` expose the fixed nine-stack
 action space. Candidates are ordered by stack rank, independently of strategy.
-Snapshot dictionaries can be read or edited locally without mutating the World.
+Snapshot, position and distance dictionaries can be read or edited locally without
+mutating the World, scenario geometry or subsequent contexts.
 The context carries no future requests, workload seed or simulator reference.
 
 `reset` returns a decision or a terminal outcome. An episode without relocations

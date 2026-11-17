@@ -60,6 +60,15 @@ Current result references are `?retrieval=`, `?targets=`, `?comparison=` and
 
 [Workbench specification](docs/COMPARISON_WORKSPACE.md) describes the full flow.
 
+## Observation exploration
+
+Open [the exploration notebook](notebooks/observation_exploration.ipynb) in VS Code
+with the Python and Jupyter extensions. Run `uv sync --locked --extra notebook`
+and select this project's `.venv/bin/python` kernel, then Run All. The notebook
+samples real early/middle/late relocation decisions and displays raw stack state,
+candidate features and legal masks. Observation V0 design is left as a worksheet;
+no encoder or training pipeline is implemented.
+
 ## Headless commands
 
 ```bash

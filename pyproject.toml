@@ -7,6 +7,9 @@ dependencies = ["salabim==26.0.8"]
 [project.optional-dependencies]
 web = ["fastapi==0.121.0", "uvicorn==0.38.0"]
 dev = ["pytest==8.4.2", "httpx==0.28.1"]
+notebook = [
+    "ipykernel>=7.4.0",
+]
 
 [project.scripts]
 asrs = "asrs.interfaces.cli:main"
