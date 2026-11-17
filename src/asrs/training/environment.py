@@ -162,9 +162,21 @@ def run_baseline(scenario, workload, policy=POLICIES[0], *, policy_seed=0):
     return run_strategy(scenario, workload, adapter)
 
 
-def run_strategy(scenario, workload, strategy: RelocationStrategy):
+def run_strategy(
+    scenario,
+    workload,
+    strategy: RelocationStrategy,
+    *,
+    horizon_ms=10_000_000,
+    wall_seconds=60,
+):
     """Evaluate any RelocationStrategy, including a future frozen NN adapter."""
-    env = RelocationEnvironment(strategy.id, policy_seed=getattr(strategy, "seed", 0))
+    env = RelocationEnvironment(
+        strategy.id,
+        policy_seed=getattr(strategy, "seed", 0),
+        horizon_ms=horizon_ms,
+        wall_seconds=wall_seconds,
+    )
     transition = env.reset(scenario, workload)
     while transition.context is not None:
         transition = env.step(strategy(transition.context))

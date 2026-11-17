@@ -1,0 +1,215 @@
+# Neural decision experiments
+
+This is a small reproducible research path, reusing the persistent ASRS simulator.
+Observation representation, model and training method have separate responsibilities.
+The first supported combination is Distance V0 + Tiny MLP + Nearest behavior
+cloning. It checks whether the training/inference path can reproduce a known rule;
+it does not teach long-horizon optimization.
+
+## Start
+
+From the repository root, install the optional CPU research dependencies:
+
+```bash
+uv sync --locked --extra neural --extra dev --extra web --extra notebook
+```
+
+Linux torch wheels come from the explicit PyTorch CPU index. Other packages still
+use PyPI; ordinary simulator and Workbench commands do not import torch.
+
+Run the complete first experiment:
+
+```bash
+uv run --locked --extra neural asrs-neural run \
+  --config experiments/neural/distance_bc.json \
+  --dataset artifacts/neural/datasets/nearest.json \
+  --output artifacts/neural
+```
+
+The JSON output reports the dataset digest/coverage, new run directory, offline
+agreement and closed-loop paired results. Collection reuses an existing dataset
+only when its validated collection config matches exactly. Otherwise use a new
+path; datasets and published results are never overwritten.
+
+For model/hyperparameter experiments, separate collection, training and final test:
+
+```bash
+uv run --locked --extra neural asrs-neural collect \
+  --config experiments/neural/distance_bc.json \
+  --dataset artifacts/neural/datasets/nearest.json
+
+uv run --locked --extra neural asrs-neural train \
+  --config experiments/neural/distance_bc.json \
+  --dataset artifacts/neural/datasets/nearest.json \
+  --output artifacts/neural
+
+uv run --locked --extra neural asrs-neural evaluate \
+  --run artifacts/neural/runs/REPLACE_WITH_RUN_ID \
+  --dataset artifacts/neural/datasets/nearest.json
+```
+
+Copy the config and change one research variable at a time. Training never reads
+test labels for model selection. Compare validation curves across configurations
+and training seeds, choose a setting, then evaluate the selected run on test.
+The convenience `run` command evaluates test immediately, so use it for a fixed
+sanity-check experiment rather than repeatedly selecting settings on test scores.
+
+## Configuration and supported contracts
+
+The example config explicitly selects `observation`, `model`, `training`, `teacher`
+and dataset generation/stopping settings. Unknown settings and unsupported choices
+are rejected before collection/training. Currently supported:
+
+- `distance_v0`: named tensor `distances`, shape `(9,)`, float32, values divided by
+  the fixed maximum grid distance 4. Reads `DecisionContext.stack_distances`;
+  neither the encoder nor notebook recomputes geometry or legality.
+- `tiny_mlp`: accepts exactly this named input contract, with configurable positive
+  hidden dimension and ReLU. Default is `9 → 32 → 9` logits.
+- `behavior_cloning`: Adam, configurable positive learning rate, epochs, batch
+  size and nonnegative training seed. Runs on CPU with one torch thread.
+- `nearest_stack_v1`: the existing Nearest teacher, including rank tie-breaking.
+
+`EncodedObservation` carries a dictionary of named tensors plus a separate boolean
+legal mask. Batching stacks each named field without flattening or reshaping.
+Models declare the input structure they accept. A future token encoder/model can
+supply compatible contracts without redefining the BC update or action boundary;
+no token encoder, Transformer, history model or general registry is implemented.
+New model/encoder choices need explicit implementations and dispatch branches.
+
+Every action tensor uses `DecisionContext.action_ids`, currently S0…S8. The MLP
+does not receive the mask as an input. Shared `mask_logits` sets illegal logits
+to negative infinity before both cross-entropy and action selection. Inference
+uses argmax and returns the corresponding Stack ID. All-false masks and nonfinite
+logits are rejected; the simulator normally terminates before supplying a decision
+with no legal destination. Distance ties use the teacher's fixed rank order as
+labels; the model has to learn this order from examples.
+
+## Raw decision dataset
+
+`asrs-raw-decision-dataset-v1` is a JSON document with a content digest, teacher ID,
+collection config and complete episode groups. Each episode retains:
+
+- Split, episode ID, case and scenario-generator provenance/seeds.
+- Exact resolved scenario and ordered workload, hashes and stopping rules.
+- Terminal outcome/reason and native **environment episode** output for replay.
+- Ordered `asrs-raw-decision-v1` records: revision/time, target/blocker/source,
+  detached observable state (stacks/bins, robot, workstation, claims, locks,
+  active/terminal state), geometry/distances, candidates, action IDs/legal mask,
+  episode/decision indices, teacher destination and teacher action index.
+
+The teacher is called once per decision; that action is both label and simulator
+input. No encoded observation is persisted as the only source. Training reconstructs
+observable `DecisionContext` values from records and applies the chosen encoder.
+The full workload is episode provenance for replay; it is never passed into the
+encoder or neural strategy. Static capacities remain in the resolved scenario.
+The dataset preserves decision order, not every simulator event; it does not
+promise reconstruction of arbitrary histories or future history representations.
+
+Splits reuse `scenario_partition`: seed namespaces are disjoint by split and whole
+episodes remain together. Cases share seed indices within a split. Different
+seeds can still produce equal states; compressed distance inputs certainly repeat.
+Do not randomly split rows from the same trajectory across train/validation/test.
+
+The explicit `include_observed` policy keeps all observed legal demonstrations,
+including those preceding incomplete episodes. Terminal outcomes are retained;
+no failed episode is silently retried or filtered. Zero-decision episodes remain
+in the manifest and coverage. Training fails if train or validation has no rows.
+Dataset boundaries validate schema/digest, partition/order, action-mask alignment,
+labels, input hashes and teacher episode integrity. No strategy is called again
+to authenticate a recorded label.
+
+## Training, checkpoints and artifacts
+
+Train and validation tensors are encoded by the same encoder used at inference.
+Each epoch uses deterministic shuffled minibatches for the configured training
+seed. The lowest validation cross-entropy selects `best.pt`; exact loss ties retain
+the earliest epoch. The selected weights are restored before saving. No test
+score participates in this choice. Seeds support reproducibility on the recorded
+CPU/software setup; no cross-platform bitwise reproducibility is promised.
+
+```text
+artifacts/neural/
+  datasets/nearest.json
+  runs/<run-id>/
+    config.json
+    metrics.json
+    best.pt
+    evaluation.json
+    episodes/<episode-id>.teacher.json
+    episodes/<episode-id>.model.json
+```
+
+`config.json` stores the full experiment config, dataset digest, split coverage,
+Python/salabim/torch versions, CPU/thread choice and Git revision/dirty status.
+`metrics.json` stores every epoch's train/validation loss, validation exact
+agreement and selected epoch. Config is written first; a directory missing a
+checkpoint or metrics is an incomplete run, not successful training evidence.
+
+The frozen checkpoint contains the model config and state dictionary, encoder
+config, full observation contract (including normalization and action order),
+schema and policy ID. Loading validates contracts, weight shapes/dtypes and finite
+weights, loads on CPU and disables training/gradients. It does not import trainer
+or dataset code. It is an inference checkpoint; optimizer/RNG state for resuming
+training is intentionally not implemented. The save/load approach follows
+[PyTorch state-dictionary guidance](https://docs.pytorch.org/tutorials/beginner/basics/saveloadrun_tutorial.html).
+
+```python
+from asrs.strategies.neural import NeuralStrategy
+from asrs.training.environment import run_strategy
+
+strategy = NeuralStrategy("artifacts/neural/runs/REPLACE_WITH_RUN_ID/best.pt")
+episode = run_strategy(resolved["scenario"], resolved["workload"], strategy)
+```
+
+## Evaluation and interpretation
+
+Evaluation reloads the frozen checkpoint. It checks the dataset digest against the
+run metadata, then reads only the held-out test split for reported test metrics.
+Published evaluation files are exclusive; repeating evaluation on the same run
+fails clearly rather than replacing prior evidence.
+
+Offline evaluation supplies the same recorded Context to teacher-label comparison
+and model inference. It reports decision counts and numerators/denominators for
+exact teacher agreement, nearest-legal agreement and exact agreement on nearest
+distance ties. With no decisions or no ties, the corresponding rate is null.
+
+Closed-loop evaluation runs fresh teacher and model trajectories using the exact
+same resolved inputs, horizon and wall budget, through existing `run_strategy`.
+The helper now accepts explicit `horizon_ms`/`wall_seconds`; defaults are unchanged.
+Both environment episode artifacts are saved and support `replay_actions`.
+Existing `paired_stats` summarizes **model minus teacher** completion-time and
+blocker-relocation differences among pairs that both complete. The report includes
+all pairs, outcomes/reasons, completion eligibility and the number of completed
+pairs. Incomplete costs/deltas remain null, not zero, and a completed-subset mean
+is not an overall winner if some pairs are incomplete. A trajectory is the paired
+unit; tasks inside it are not independent replicates.
+
+After the first disagreement, the two policies may encounter different states.
+Do not compare their Nth decisions as if they were the same Context. The closed-loop
+report compares full episode outcomes and does not make that alignment assumption.
+Environment episode artifacts retain their own schema and are not published as
+native Workbench results. Existing Workbench treatment lists/URLs remain unchanged.
+
+Coverage reports distinct source stacks, distance vectors and masks by split.
+On the fixed 3×3 grid there are at most nine distance vectors. High agreement on
+new seed episodes is evidence of reproducing the teacher under this representation,
+not evidence of unseen-geometry generalization or long-horizon optimization.
+Nearest does not use inventory composition/history; BC labels alone cannot teach
+the model to exploit those for an objective the teacher does not optimize.
+
+## Checks and next research steps
+
+```bash
+uv run --locked --extra neural --extra dev --extra web pytest tests/neural -q
+```
+
+Tests cover raw record roundtrips and corruption, split boundaries, incomplete
+trajectories, encoder/mask behavior and gradients, incompatible contracts,
+checkpoint loading, inference without training imports, reproducible training,
+test isolation, tie diagnostics and paired closed-loop replay.
+
+The next encoder/model or training method should reuse these data, action,
+checkpoint and evaluation boundaries. Richer current-state representations and
+spatial attention differ from adding temporal/history information; control the
+information set when comparing them. Inventory/history encoders, Transformer, RL,
+reward design and automated experiment services remain future work.

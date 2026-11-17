@@ -37,8 +37,8 @@ separate decision from blocker relocation; physical movement stays in the execut
 | --- | --- |
 | `strategies/` | Relocation and return decisions; shared context and strategy IDs |
 | `simulation/` | World, legality, custody, motion timing and task lifecycles |
-| `training/` | Episode `reset/step`, transitions, action ledger; future learning loop and rewards |
-| `inference/` | Future NN architecture, checkpoint loading and forward pass |
+| `training/` | Episode `reset/step`, raw demonstrations, BC updates and validation selection |
+| `inference/` | Structured observation encoding, MLP, masks, checkpoints and frozen execution |
 | `experiments/` | Scenarios, workloads, paired comparisons and result analysis |
 | `interfaces/` | CLI and HTTP entry points |
 | `storage.py` | Atomic JSON publication |
@@ -59,12 +59,15 @@ Construct a fresh Random instance for each episode: its stream advances once per
 relocation decision and continues across tasks. Seeds for inventory, demand and
 policy selection are separate.
 
-A future NN adapter supplies an `id` and `__call__(context)` using the same
-interface. It calls model code in `inference/` and returns a legal stack ID.
+`strategies/neural.py` supplies a frozen `NeuralStrategy` with an `id` and
+`__call__(context)` using the same interface. It calls model code in `inference/`
+and returns a legal stack ID.
 For example, `id = 'mlp-relocation-run-001'` can identify a trained checkpoint.
 The caller owns that naming; there is no source hash, checkpoint digest or
 runtime policy authentication. Use a new ID when changing a policy you compare.
-The Workbench currently exposes the three built-in strategies.
+The Workbench currently exposes the three built-in strategies. Config-driven BC
+runs and checkpoint comparisons use the separate `asrs-neural` CLI; see
+[Neural experiments](NEURAL_EXPERIMENTS.md) for responsibilities and artifact contracts.
 
 ## Results and replay
 

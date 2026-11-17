@@ -22,9 +22,10 @@ print(env.result['summary'])
 assert replay_actions(env.result)['digests'] == env.result['digests']
 ```
 
-`run_strategy(scenario, workload, strategy)` provides this loop and rejects illegal
-strategy outputs. `run_baseline(..., policy_id, policy_seed=0)` is a convenience
-for callers with a CLI/API policy ID. Custom strategies need a string `id` and
+`run_strategy(scenario, workload, strategy, *, horizon_ms=10_000_000, wall_seconds=60)`
+provides this loop and rejects illegal strategy outputs. Explicit stopping settings
+allow paired custom-policy evaluations under the same budgets.
+`run_baseline(..., policy_id, policy_seed=0)` is a convenience for callers with a CLI/API policy ID. Custom strategies need a string `id` and
 `__call__(context) -> stack_id`; future NN adapters use the same interface.
 
 ## Context and actions
@@ -98,7 +99,8 @@ inputs are saved, so replay does not depend on regenerating them from seeds.
 `scenario_partition('train'|'validation'|'test', count, start=0, ...)` produces data
 with disjoint seed namespaces `(3*index+rank, 3*index+rank)`, using split ranks
 0/1/2. Different seeds can still resolve identical physical inputs; this does not
-claim unseen-geometry generalization. There is no trainer or model implementation.
+claim unseen-geometry generalization. The optional neural experiment path implements
+Nearest BC on these episode splits; see [Neural experiments](NEURAL_EXPERIMENTS.md).
 
 ## Results and replay
 
