@@ -26,8 +26,24 @@ This is an independently developed personal research project. Never import forme
 
 ## Source organization
 
-Use functional names, not development-stage codes. `simulation/` owns physical state and lifecycle; `experiments/` owns scenarios and comparisons; `training/` owns step episodes; `strategies/` owns relocation/return contracts and algorithms; `inference/` holds future NN architecture and frozen model execution; `interfaces/` owns CLI/HTTP transport. Future NN inference must not depend on training loops or receive private future workloads. See [Code structure](docs/CODE_STRUCTURE.md). No legacy aliases or data migration layer is required. Keep generated evidence under ignored `artifacts/`, not in documentation.
+Use functional names, not development-stage codes. `simulation/` owns physical state and lifecycle; `experiments/` owns scenarios and comparisons; `training/` owns step episodes; `strategies/` owns relocation/return contracts and algorithms; `inference/` holds NN architecture and frozen model execution; `interfaces/` owns CLI/HTTP transport. NN inference must not depend on training loops or receive private future workloads. See [Code structure](docs/CODE_STRUCTURE.md). No legacy aliases or data migration layer is required. Keep generated evidence under ignored `artifacts/`, not in documentation.
 
 Keep strategies easy to read: explicit Nearest, Emptiest and Random classes, a string policy ID and one context-to-destination call. Use standard seeded RNGs. Do not add policy fingerprints, source-file scanning or a second policy invocation to authenticate actions. Keep physical legality checks in the simulator and data-integrity checks at the artifact boundary.
 
 Apply the same readability standard throughout: format multi-line Python/TypeScript, use explicit branches instead of nested conditional expressions, and name shared physical rules directly. Avoid forwarding-only abstractions. Keep experiment pairing independent of execution order and derive report labels/counts from saved plans.
+
+## Research stages and dependency direction
+
+Keep shared scenario generation/provenance in `src/asrs/scenarios/`, independent of study execution.
+Runtime, training, inference and strategy modules must not import `asrs.experiments`.
+Raw context serialization belongs in `training/records.py`; collection/splits and study execution
+belong in `experiments/`. Notebook cells explain and inspect studies; keep training, cache and
+checkpoint orchestration in Python modules. Experimental encoders/models may stay beside their study
+until formal inference/checkpoint support is needed.
+
+Update `experiments/README.md` and `experiments/RESEARCH_LOG.md` for each research stage, with question,
+controls, budget, evidence path, observations and limitations. Keep executable settings in that tree,
+raw outputs under ignored `artifacts/`, and notebook outputs/HTML exports out of Git. Current compact
+stage records are intentional; do not replace them with generated historical result bundles.
+When Context expands, update the explicit record codec and tests, keep encoder information choices
+explicit, and version incompatible contracts. Never relabel cached results as fresh evidence.

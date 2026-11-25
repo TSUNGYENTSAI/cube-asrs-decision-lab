@@ -14,7 +14,7 @@ from asrs.experiments.neural import (
 from asrs.experiments.neural_config import validate_config
 from asrs.inference.observation import DistanceEncoder
 from asrs.strategies.relocation import Nearest
-from asrs.training.demonstrations import collect_demonstrations, split_decisions
+from asrs.experiments.demonstrations import collect_demonstrations, split_decisions
 from asrs.training.environment import replay_actions
 
 
@@ -169,3 +169,40 @@ def test_cli_collect_reuses_data_then_trains_and_evaluates(
     main()
     report = json.loads(capsys.readouterr().out)
     assert report["closed_loop"]["planned_pairs"] == 3
+
+
+@pytest.mark.parametrize("device", ["cpu", "cuda"])
+def test_training_device_and_portable_checkpoint(
+    device, config, dataset, tmp_path, monkeypatch
+):
+    import asrs.training.behavior_cloning as training
+    from asrs.inference.checkpoint import load_checkpoint
+
+    if device == "cuda" and not torch.cuda.is_available():
+        pytest.skip("CUDA hardware is unavailable")
+    if device == "cpu":
+        monkeypatch.setattr(torch.cuda, "is_available", lambda: False)
+    measured_devices = []
+    original = training.batch_metrics
+
+    def check_devices(model, features, masks, labels):
+        assert {value.device.type for value in model.state_dict().values()} == {device}
+        assert {value.device.type for value in features.values()} == {device}
+        assert masks.device.type == labels.device.type == device
+        measured_devices.append(device)
+        return original(model, features, masks, labels)
+
+    monkeypatch.setattr(training, "batch_metrics", check_devices)
+    directory = train_run(config, dataset, tmp_path)
+    assert len(measured_devices) == 2 * (config["training"]["epochs"] + 1)
+    metadata = json.loads((directory / "config.json").read_text())
+    assert metadata["runtime"]["device"] == device
+    if device == "cuda":
+        assert metadata["runtime"]["gpu"] == torch.cuda.get_device_name()
+    else:
+        assert metadata["runtime"]["gpu"] is None
+    weights = torch.load(directory / "best.pt", weights_only=True)["state_dict"]
+    assert {value.device.type for value in weights.values()} == {"cpu"}
+    model, encoder, _ = load_checkpoint(directory / "best.pt")
+    result = offline_agreement(model, encoder, split_decisions(dataset, "test"))
+    assert result["decisions"] > 0

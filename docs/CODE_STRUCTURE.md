@@ -39,13 +39,14 @@ separate decision from blocker relocation; physical movement stays in the execut
 | `simulation/` | World, legality, custody, motion timing and task lifecycles |
 | `training/` | Episode `reset/step`, raw demonstrations, BC updates and validation selection |
 | `inference/` | Structured observation encoding, MLP, masks, checkpoints and frozen execution |
-| `experiments/` | Scenarios, workloads, paired comparisons and result analysis |
+| `scenarios/` | Shared controlled/randomized world and workload generation, provenance validation |
+| `experiments/` | Dataset collection, study settings, treatments, paired comparisons and analysis |
 | `interfaces/` | CLI and HTTP entry points |
 | `storage.py` | Atomic JSON publication |
 | `web/src/` | Workbench, saved definitions, evidence validation and read-only 3D |
 
 ```python
-from asrs.experiments.scenarios import resolve_scenario
+from asrs.scenarios.randomized import resolve_scenario
 from asrs.strategies.relocation import Nearest, Emptiest, Random
 from asrs.training.environment import run_strategy
 
@@ -101,3 +102,35 @@ as multi-line source; avoid packing multiple operations onto one line. Extract a
 function when it names a shared domain rule, not just to forward an argument.
 Physical validation, interrupted-run handling and missing-result handling remain
 explicit because removing them changes experiment meaning.
+
+## Research ownership and Context evolution
+
+The dependency direction is study → environment / trainer / inference → simulator / strategy contracts.
+Shared scenario definitions live in `scenarios/`; neither runtime nor training imports study orchestration.
+`tests/test_package_boundaries.py` guards that direction.
+
+- `training/environment.py` adapts the authoritative persistent simulator to reset/step episodes.
+- `training/records.py` serializes and validates observable contexts; it has no model or study settings.
+- `experiments/demonstrations.py` owns collection cases, episode splits and dataset validation.
+- `training/behavior_cloning.py` optimizes supplied models and encoders without choosing a study.
+- `experiments/neural.py` owns configured runs and offline / closed-loop evaluation.
+- `experiments/representation_models.py` contains the experimental coordinate encoder and MLP.
+  These are not registered deployable checkpoint formats.
+- `experiments/representation.py` owns representation and parameter-budget studies, saved controls,
+  checkpoint reload and explicit final evaluation. `model_comparison.py` owns model/budget comparisons.
+- `experiments/` at repository root saves checked-in research settings and the stage log;
+  `notebooks/` reads contexts, exposes actual model source, draws figures and records interpretation.
+
+When expanding `DecisionContext`, add authoritative facts in the executor, keep them detached,
+and update the explicit raw record roundtrip and its tests. No future workload enters a current-only
+context. Preserve the existing raw schema only for compatible changes; version incompatible changes
+and regenerate datasets. Do not silently fill unknown historical information with invented values.
+
+Each encoder explicitly chooses fields, normalization, shapes and action order in its contract.
+Adding observable facts does not automatically add model inputs or change older study information sets.
+A new information set needs its own named encoder and study setting. Architecture comparisons keep
+that information set fixed. Exact resolved scenarios/workloads, dataset digests and checkpoint weights
+preserve evidence; source metadata reports revision/dirty state and does not reconstruct dirty code.
+
+See [experiment index](../experiments/README.md) for stage creation and reproduction, and
+[research log](../experiments/RESEARCH_LOG.md) for actual observations.

@@ -142,7 +142,7 @@ def evaluate_persistent(
     if not seeds or len(set(seeds)) != len(seeds):
         raise ArtifactError("invalid_persistent_seeds")
     if workloads is not None:
-        from asrs.experiments.design import validate_design
+        from asrs.scenarios.controlled import validate_design
 
         validate_design(scenario, workloads, provenance, seeds, tasks)
     elif scenario is not None or provenance is not None:
@@ -355,7 +355,8 @@ def evaluate_matrix(root="artifacts", *, seeds=range(10), case_ids=None, tasks=N
     """Resolve the finite plan, then use the existing paired evaluator per case."""
     import random
 
-    from asrs.experiments.design import CASES, comparison_plan, resolve_case
+    from asrs.experiments.design import comparison_plan
+    from asrs.scenarios.controlled import CASES, resolve_case
     from asrs.simulation.persistent import replay
 
     seeds = list(seeds)

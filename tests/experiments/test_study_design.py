@@ -3,7 +3,7 @@ import pytest
 from asrs.simulation.domain import digest
 from asrs.strategies.relocation import POLICIES
 from asrs.experiments.artifacts import ArtifactError
-from asrs.experiments.design import CASES, resolve_case, validate_design
+from asrs.scenarios.controlled import CASES, resolve_case, validate_design
 from asrs.simulation.persistent import make_spec, run_trajectory, replay
 from asrs.experiments.persistent import evaluate_persistent, evaluate_matrix, read_study
 

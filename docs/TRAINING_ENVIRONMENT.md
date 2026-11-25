@@ -8,7 +8,7 @@ the strategy owns destination selection.
 ## Minimal use
 
 ```python
-from asrs.experiments.scenarios import resolve_scenario
+from asrs.scenarios.randomized import resolve_scenario
 from asrs.strategies.relocation import Random
 from asrs.training.environment import RelocationEnvironment, replay_actions
 

@@ -8,6 +8,11 @@ from pathlib import Path
 import torch
 from torch.nn import functional as F
 
+from asrs.experiments.demonstrations import (
+    dataset_coverage,
+    split_decisions,
+    validate_dataset,
+)
 from asrs.experiments.neural_config import validate_config
 from asrs.experiments.persistent import paired_stats
 from asrs.inference.actions import mask_logits
@@ -19,11 +24,6 @@ from asrs.storage import publish_json
 from asrs.strategies.neural import NeuralStrategy
 from asrs.strategies.relocation import Nearest
 from asrs.training.behavior_cloning import decision_tensors, fit
-from asrs.training.demonstrations import (
-    dataset_coverage,
-    split_decisions,
-    validate_dataset,
-)
 from asrs.training.environment import run_strategy
 
 
@@ -48,6 +48,7 @@ def train_run(config, dataset, output):
     validate_dataset(dataset)
     if dataset["config"] != config["dataset"]:
         raise ValueError("experiment_dataset_config_mismatch")
+    device = "cuda" if torch.cuda.is_available() else "cpu"
     run_id = str(uuid.uuid4())
     directory = Path(output) / "runs" / run_id
     directory.mkdir(parents=True, exist_ok=False)
@@ -59,7 +60,9 @@ def train_run(config, dataset, output):
         "runtime": {
             **runtime_info(),
             "torch": str(torch.__version__),
-            "device": "cpu",
+            "device": device,
+            "gpu": torch.cuda.get_device_name() if device == "cuda" else None,
+            "cuda": torch.version.cuda,
             "threads": 1,
         },
         "source": source_metadata(),
@@ -69,10 +72,13 @@ def train_run(config, dataset, output):
     previous_threads = torch.get_num_threads()
     try:
         torch.set_num_threads(1)
-        with torch.random.fork_rng(devices=[]):
+        cuda_devices = []
+        if device == "cuda":
+            cuda_devices = list(range(torch.cuda.device_count()))
+        with torch.random.fork_rng(devices=cuda_devices):
             torch.manual_seed(config["training"]["seed"])
             encoder = create_encoder(config["observation"])
-            model = create_model(config["model"], encoder.contract)
+            model = create_model(config["model"], encoder.contract).to(device)
             metrics = fit(
                 model,
                 encoder,
@@ -80,6 +86,7 @@ def train_run(config, dataset, output):
                 split_decisions(dataset, "validation"),
                 config["training"],
             )
+            model.cpu()
             save_checkpoint(directory / "best.pt", model, encoder, f"neural-{run_id}")
         publish_json(directory / "metrics.json", metrics)
     finally:

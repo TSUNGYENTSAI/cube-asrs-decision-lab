@@ -8,14 +8,17 @@ it does not teach long-horizon optimization.
 
 ## Start
 
-From the repository root, install the optional CPU research dependencies:
+From the repository root, install the optional neural research dependencies:
 
 ```bash
 uv sync --locked --extra neural --extra dev --extra web --extra notebook
 ```
 
-Linux torch wheels come from the explicit PyTorch CPU index. Other packages still
-use PyPI; ordinary simulator and Workbench commands do not import torch.
+Dependencies use PyPI, including CUDA-enabled torch wheels on Linux x86-64.
+Training automatically selects CUDA when available and otherwise uses CPU.
+Ordinary simulator and Workbench commands do not import torch. If `/tmp` has
+little free space, set `TMPDIR` to an existing directory on a larger filesystem
+before installing the CUDA packages.
 
 Run the complete first experiment:
 
@@ -54,6 +57,58 @@ and training seeds, choose a setting, then evaluate the selected run on test.
 The convenience `run` command evaluates test immediately, so use it for a fixed
 sanity-check experiment rather than repeatedly selecting settings on test scores.
 
+## First model architecture comparison
+
+Open [the model comparison notebook](../notebooks/model_comparison.ipynb) in VS Code
+with the project's Python kernel. It either loads matching comparison artifacts
+or runs the three baseline models on the same raw dataset. Set `FORCE_RERUN=True` to make a
+fresh comparison. Cached comparisons must match the current training device;
+CPU comparisons are not reused when CUDA is available. The notebook displays
+the selected device, GPU name and cached source metadata.
+The notebook contains the mathematical fixed rule, parameter counts, learning
+curves, learned/fixed linear weight and bias plots, a per-action masked-logit
+inspection, and closed-loop comparisons. Runtime figures and results remain under
+ignored `artifacts/neural/`; the checked-in notebook contains no saved outputs.
+
+The notebook adds a fourth row for a longer Linear run, controlled by
+`LINEAR_LONG_EPOCHS` (default 2,000). It reuses the three baseline runs and trains
+only this extra Linear from the same initialization and shuffled batch sequence;
+only its epoch budget changes. `FORCE_LINEAR_RERUN=True` reruns only the extra
+Linear; `FORCE_RERUN=True` reruns the baseline and extra run. Cache matching
+includes the baseline reference and longer budget. Tables, learning curves,
+weight plots, action inspection and closed-loop comparisons distinguish both
+Linear budgets. The learning-curve x axis is linear through the baseline budget
+and logarithmic beyond it. The longer run still selects its checkpoint using
+validation CE. Because the earlier test has already been inspected, this is an
+exploratory follow-up, not a new untouched test result.
+
+The baseline three-model comparison can run headlessly:
+
+```bash
+uv run --locked --extra neural asrs-neural compare \
+  --config experiments/neural/distance_bc.json \
+  --dataset artifacts/neural/datasets/nearest.json \
+  --output artifacts/neural
+```
+
+This bounded comparison substitutes exactly three model configs: handcrafted
+linear, learned linear and Tiny MLP with hidden dimension 32. Every other setting,
+the dataset digest, action mapping and legal mask remain the same. Both learned
+models use the same full epoch budget; the fixed reference does not train.
+All three training/validation runs finish before any test evaluation begins.
+Each model keeps its ordinary run/checkpoint/evaluation artifacts, with a manifest
+at `comparisons/<comparison-id>/comparison.json` referencing the three runs.
+
+The first epoch with validation agreement 100% is descriptive: it is not early
+stopping, does not guarantee agreement remains perfect, and is not a test-selected
+threshold. Cross-entropy also depends on logit scale, so a perfect fixed ordering
+need not have the smallest CE. A learned linear model missing the target within
+a finite budget does not prove insufficient expressive capacity: the fixed linear
+reference is already a constructive counterexample. This one-seed comparison does
+not establish that larger models converge faster in general. Closed-loop cost
+improvements, if any, are incidental outcomes under the BC objective, not evidence
+that the model learned long-horizon optimization.
+
 ## Configuration and supported contracts
 
 The example config explicitly selects `observation`, `model`, `training`, `teacher`
@@ -63,10 +118,17 @@ are rejected before collection/training. Currently supported:
 - `distance_v0`: named tensor `distances`, shape `(9,)`, float32, values divided by
   the fixed maximum grid distance 4. Reads `DecisionContext.stack_distances`;
   neither the encoder nor notebook recomputes geometry or legality.
-- `tiny_mlp`: accepts exactly this named input contract, with configurable positive
-  hidden dimension and ReLU. Default is `9 → 32 → 9` logits.
+- `handcrafted_linear`: fixed buffers implement `z_i = -36 * x_i - i`, where
+  `x_i = raw_distance_i / 4` and `i` is stack rank. A raw-distance gap of one
+  outweighs every rank difference. There are 90 fixed coefficients and zero
+  trainable parameters; it is evaluated at epoch zero without an optimizer.
+- `linear`: a learned `Linear(9, 9)` with 90 trainable parameters.
+- `tiny_mlp`: the same named input contract, with configurable positive hidden
+  dimension and ReLU. Default `9 → 32 → 9` has 617 trainable parameters.
 - `behavior_cloning`: Adam, configurable positive learning rate, epochs, batch
-  size and nonnegative training seed. Runs on CPU with one torch thread.
+  size and nonnegative training seed. Defaults to CUDA when available, otherwise
+  CPU with one torch thread. Models, features, masks and labels use the same
+  training device. Checkpoints and frozen evaluation use CPU.
 - `nearest_stack_v1`: the existing Nearest teacher, including rank tie-breaking.
 
 `EncodedObservation` carries a dictionary of named tensors plus a separate boolean
@@ -122,10 +184,15 @@ to authenticate a recorded label.
 
 Train and validation tensors are encoded by the same encoder used at inference.
 Each epoch uses deterministic shuffled minibatches for the configured training
-seed. The lowest validation cross-entropy selects `best.pt`; exact loss ties retain
-the earliest epoch. The selected weights are restored before saving. No test
-score participates in this choice. Seeds support reproducibility on the recorded
-CPU/software setup; no cross-platform bitwise reproducibility is promised.
+seed. Metrics include the initial model at epoch zero. Full train and validation
+loss/agreement are measured using the same weights after each epoch; train loss
+is not an average over minibatches evaluated under changing weights. The lowest
+validation cross-entropy, including epoch zero, selects `best.pt`; exact loss ties
+retain the earliest epoch. The selected weights are restored before saving. No test
+score participates in this choice. Models with no trainable parameters receive one
+fixed-reference evaluation at epoch zero and no optimizer or synthetic epochs. Seeds support reproducibility on the recorded
+device/software setup; no cross-device or cross-platform bitwise reproducibility
+is promised.
 
 ```text
 artifacts/neural/
@@ -140,9 +207,11 @@ artifacts/neural/
 ```
 
 `config.json` stores the full experiment config, dataset digest, split coverage,
-Python/salabim/torch versions, CPU/thread choice and Git revision/dirty status.
-`metrics.json` stores every epoch's train/validation loss, validation exact
-agreement and selected epoch. Config is written first; a directory missing a
+Python/salabim/torch versions, training device, GPU name, CUDA version, CPU thread
+count and Git revision/dirty status.
+`metrics.json` stores every epoch's full-split train/validation loss and exact
+agreement, trainable-parameter/fixed-coefficient counts, actual optimization epochs,
+first observed perfect-validation epoch (null if not reached), and selected epoch. Config is written first; a directory missing a
 checkpoint or metrics is an incomplete run, not successful training evidence.
 
 The frozen checkpoint contains the model config and state dictionary, encoder
@@ -213,3 +282,15 @@ checkpoint and evaluation boundaries. Richer current-state representations and
 spatial attention differ from adding temporal/history information; control the
 information set when comparing them. Inventory/history encoders, Transformer, RL,
 reward design and automated experiment services remain future work.
+
+## Study modules and stage records
+
+[Experiment index](../experiments/README.md) documents all current stage settings and headless
+representation / parameter commands. [Research log](../experiments/RESEARCH_LOG.md) preserves
+observations and limits from existing runs. Dataset collection lives in
+`experiments/demonstrations.py`; context serialization lives in `training/records.py`.
+The representation notebook imports experimental models and study runners from
+`experiments/representation_models.py` and `experiments/representation.py`.
+Notebook exports and outputs stay local; each checked-in notebook is source-only.
+Compatible local studies can be reused, with recorded source metadata shown explicitly.
+A code change requires a fresh run before attributing results to that code.
