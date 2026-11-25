@@ -67,7 +67,8 @@ Current result references are `?retrieval=`, `?targets=`, `?comparison=` and
 Study execution lives in Python modules; notebooks explain and inspect it.
 
 Learning notes (concepts, not experimental evidence):
-[DQN — from Behavior Cloning to Value-based RL](docs/learning/DQN.md).
+- [DQN — from Behavior Cloning to Value-based RL](docs/learning/DQN.md).
+- [PPO — from Policy Gradient to stable Actor-Critic Training](docs/learning/PPO.md).
 
 ## Observation exploration
 
