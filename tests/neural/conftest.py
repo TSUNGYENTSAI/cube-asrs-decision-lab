@@ -20,6 +20,6 @@ def config():
 
 @pytest.fixture(scope="module")
 def dataset(config):
-    from asrs.training.demonstrations import collect_demonstrations
+    from asrs.experiments.demonstrations import collect_demonstrations
 
     return collect_demonstrations(deepcopy(config["dataset"]))

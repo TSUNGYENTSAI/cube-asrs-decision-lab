@@ -3,18 +3,17 @@ from copy import deepcopy
 
 import pytest
 
-from asrs.simulation.domain import digest
-from asrs.training.demonstrations import (
+from asrs.experiments.demonstrations import (
     collect_demonstrations,
     collect_or_read,
-    context_from_record,
-    context_to_record,
     dataset_coverage,
     read_dataset,
     split_decisions,
     validate_dataset,
 )
+from asrs.simulation.domain import digest
 from asrs.training.environment import replay_actions
+from asrs.training.records import context_from_record, context_to_record
 
 
 def test_raw_roundtrip_keeps_observable_state_and_episode_boundaries(dataset, tmp_path):
@@ -83,7 +82,7 @@ def test_corrupt_digest_mask_and_label_are_rejected(dataset):
 def test_existing_raw_dataset_is_reused_not_recollected(dataset, tmp_path, monkeypatch):
     path = tmp_path / "raw.json"
     path.write_text(json.dumps(dataset))
-    from asrs.training import demonstrations
+    from asrs.experiments import demonstrations
 
     def forbidden(*args):
         raise AssertionError("must not recollect an existing dataset")

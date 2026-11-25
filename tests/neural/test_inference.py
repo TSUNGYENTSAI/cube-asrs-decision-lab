@@ -6,12 +6,13 @@ import pytest
 
 torch = pytest.importorskip("torch")
 
+from asrs.experiments.demonstrations import split_decisions
 from asrs.inference.actions import mask_logits, select_actions
 from asrs.inference.checkpoint import load_checkpoint, save_checkpoint
 from asrs.inference.model import TinyMLP, create_model
 from asrs.inference.observation import DistanceEncoder, create_encoder
 from asrs.strategies.neural import NeuralStrategy
-from asrs.training.demonstrations import context_from_record, split_decisions
+from asrs.training.records import context_from_record
 
 
 def test_encoder_reads_supplied_distances_and_normalizes_in_action_order(dataset):

@@ -11,7 +11,7 @@ from asrs.inference.checkpoint import load_checkpoint, save_checkpoint
 from asrs.inference.model import HandcraftedLinear, create_model
 from asrs.inference.observation import DistanceEncoder
 from asrs.training.behavior_cloning import batch_metrics, decision_tensors
-from asrs.training.demonstrations import split_decisions
+from asrs.experiments.demonstrations import split_decisions
 
 
 @pytest.mark.parametrize("model_config,parameters", zip(MODELS, (0, 90, 617)))
@@ -114,5 +114,99 @@ def test_comparison_changes_only_model_and_finishes_training_before_test(
         train_metrics = batch_metrics(
             model, *decision_tensors(split_decisions(dataset, "train"), encoder)
         )
-        assert train_metrics[0] == summary["train_loss"]
+        assert train_metrics[0] == pytest.approx(
+            summary["train_loss"], rel=1e-5, abs=1e-6
+        )
         assert train_metrics[1] == summary["train_agreement"]
+
+
+def test_longer_linear_reuses_baseline_and_changes_only_epochs(
+    config, dataset, tmp_path, monkeypatch
+):
+    from asrs.experiments import model_comparison as experiment
+
+    baseline_path, baseline = compare_models(config, dataset, tmp_path)
+    original = deepcopy(config)
+    events = []
+    train, evaluate = experiment.train_run, experiment.evaluate_run
+
+    def record_train(settings, *args):
+        events.append(("train", deepcopy(settings)))
+        return train(settings, *args)
+
+    def record_evaluate(*args):
+        events.append(("evaluate", None))
+        return evaluate(*args)
+
+    monkeypatch.setattr(experiment, "train_run", record_train)
+    monkeypatch.setattr(experiment, "evaluate_run", record_evaluate)
+    epochs = config["training"]["epochs"] * 2
+    path, report = experiment.compare_longer_linear(
+        config, dataset, tmp_path, baseline_path, epochs
+    )
+    assert path.exists()
+    assert [event[0] for event in events] == ["train", "evaluate"]
+    settings = events[0][1]
+    assert settings["model"] == {"id": "linear"}
+    assert settings["training"]["epochs"] == epochs
+    settings["model"] = config["model"]
+    settings["training"]["epochs"] = config["training"]["epochs"]
+    assert settings == config == original
+    assert report["models"][:3] == baseline["models"]
+    assert report["baseline_comparison"] == str(baseline_path.relative_to(tmp_path))
+    long = report["models"][-1]
+    assert long["model"] == {"id": "linear"}
+    assert long["epochs_trained"] == epochs
+    assert long["trainable_parameters"] == 90
+    short_metrics = json.loads(
+        (tmp_path / baseline["models"][1]["run"] / "metrics.json").read_text()
+    )
+    long_metrics = json.loads((tmp_path / long["run"] / "metrics.json").read_text())
+    assert (
+        long_metrics["history"][: len(short_metrics["history"])]
+        == short_metrics["history"]
+    )
+    assert long["test"]["decisions"] == baseline["models"][1]["test"]["decisions"]
+
+
+@pytest.mark.parametrize("epochs", [0, 20, -1, True, 40.5])
+def test_longer_linear_rejects_invalid_budget(config, dataset, tmp_path, epochs):
+    from asrs.experiments.model_comparison import compare_longer_linear
+
+    with pytest.raises(ValueError, match="linear_epochs_must_exceed_baseline"):
+        compare_longer_linear(
+            config, dataset, tmp_path, tmp_path / "missing.json", epochs
+        )
+
+
+def test_analysis_loader_reuses_frozen_runs(config, dataset, tmp_path, monkeypatch):
+    from asrs.experiments import model_comparison as experiment
+
+    path, report, details = experiment.load_or_compare_models(
+        config,
+        dataset,
+        tmp_path,
+        device="cuda" if torch.cuda.is_available() else "cpu",
+        linear_epochs=40,
+    )
+    assert len(details) == 4
+    assert [row["model"].config for row in details] == [
+        r["model"] for r in report["models"]
+    ]
+
+    def forbidden(*args, **kwargs):
+        raise AssertionError(
+            "matching completed comparisons must not train or evaluate again"
+        )
+
+    monkeypatch.setattr(experiment, "compare_models", forbidden)
+    monkeypatch.setattr(experiment, "compare_longer_linear", forbidden)
+    loaded_path, loaded, loaded_details = experiment.load_or_compare_models(
+        config,
+        dataset,
+        tmp_path,
+        device="cuda" if torch.cuda.is_available() else "cpu",
+        linear_epochs=40,
+    )
+    assert loaded_path == path and loaded == report
+    assert [r["metrics"] for r in loaded_details] == [r["metrics"] for r in details]

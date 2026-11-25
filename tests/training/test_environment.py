@@ -12,7 +12,7 @@ from asrs.training.environment import (
     run_baseline,
 )
 from asrs.simulation.persistent import make_spec, run_trajectory
-from asrs.experiments.design import resolve_case
+from asrs.scenarios.controlled import resolve_case
 
 
 @pytest.mark.parametrize("case", ["Reference", "O50", "Skew"])

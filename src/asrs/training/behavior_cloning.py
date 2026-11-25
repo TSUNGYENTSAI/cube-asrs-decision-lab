@@ -7,10 +7,10 @@ from torch.nn import functional as F
 
 from asrs.inference.actions import mask_logits
 from asrs.inference.observation import encode_contexts
-from asrs.training.demonstrations import context_from_record
+from asrs.training.records import context_from_record
 
 
-def decision_tensors(records, encoder):
+def decision_tensors(records, encoder, *, device="cpu"):
     if not records:
         raise ValueError("empty_decision_split")
     contexts = [context_from_record(record["context"]) for record in records]
@@ -20,7 +20,8 @@ def decision_tensors(records, encoder):
     )
     if not masks.gather(1, labels[:, None]).all():
         raise ValueError("illegal_teacher_label")
-    return features, masks, labels
+    features = {name: value.to(device) for name, value in features.items()}
+    return features, masks.to(device), labels.to(device)
 
 
 @torch.inference_mode()
@@ -35,8 +36,9 @@ def batch_metrics(model, features, masks, labels):
 
 def fit(model, encoder, train_records, validation_records, config):
     """Compare full-split metrics at epoch zero and after each optimization epoch."""
-    train_data = decision_tensors(train_records, encoder)
-    validation_data = decision_tensors(validation_records, encoder)
+    device = next(iter(model.state_dict().values())).device
+    train_data = decision_tensors(train_records, encoder, device=device)
+    validation_data = decision_tensors(validation_records, encoder, device=device)
     train_features, train_masks, train_labels = train_data
     trainable = [
         parameter for parameter in model.parameters() if parameter.requires_grad
@@ -66,7 +68,7 @@ def fit(model, encoder, train_records, validation_records, config):
         generator = torch.Generator().manual_seed(config["seed"])
         for epoch in range(1, epochs + 1):
             model.train()
-            order = torch.randperm(len(train_labels), generator=generator)
+            order = torch.randperm(len(train_labels), generator=generator).to(device)
             for indices in order.split(config["batch_size"]):
                 features = {
                     name: value[indices] for name, value in train_features.items()

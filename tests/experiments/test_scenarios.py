@@ -2,7 +2,7 @@ import pytest
 from asrs.simulation.domain import Rejected, World, digest
 from asrs.strategies.relocation import POLICIES
 from asrs.training.environment import run_baseline, replay_actions
-from asrs.experiments.scenarios import (
+from asrs.scenarios.randomized import (
     GENERATOR,
     SPLITS,
     resolve_scenario,

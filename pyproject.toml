@@ -16,6 +16,8 @@ notebook = [
     "matplotlib>=3.9,<4",
     "nbclient>=0.10,<1",
     "nbformat>=5,<6",
+    "notebook>=7,<8",
+    "nbconvert>=7,<8",
 ]
 
 [project.scripts]
@@ -31,11 +33,3 @@ testpaths = ["tests"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/asrs"]
-
-[[tool.uv.index]]
-name = "pytorch-cpu"
-url = "https://download.pytorch.org/whl/cpu"
-explicit = true
-
-[tool.uv.sources]
-torch = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux'" }]

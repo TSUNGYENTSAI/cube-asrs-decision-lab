@@ -2,7 +2,7 @@
 
 import math
 
-from asrs.experiments.scenarios import OCCUPANCIES, SPLITS
+from asrs.scenarios.randomized import OCCUPANCIES, SPLITS
 from asrs.strategies.relocation import Nearest
 
 SCHEMA = "asrs-neural-experiment-v1"

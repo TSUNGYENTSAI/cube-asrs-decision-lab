@@ -11,7 +11,7 @@ from asrs.training.environment import (
 )
 from asrs.simulation.persistent import make_spec, run_trajectory, replay, read_result
 from asrs.experiments.persistent import evaluate_persistent
-from asrs.experiments.scenarios import resolve_scenario
+from asrs.scenarios.randomized import resolve_scenario
 
 
 @pytest.mark.parametrize(

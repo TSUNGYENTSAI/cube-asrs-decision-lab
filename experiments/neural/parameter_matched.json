@@ -1,0 +1,43 @@
+{
+  "schema": "asrs-parameter-study-v1",
+  "seeds": [
+    42,
+    43,
+    44
+  ],
+  "epochs": 200,
+  "plan": [
+    {
+      "id": "v0_h32",
+      "observation": "distance_v0",
+      "hidden_dim": 32,
+      "parameters": 617,
+      "tier": "~620",
+      "baseline_variant": "v0"
+    },
+    {
+      "id": "v1_h22",
+      "observation": "relative_xy_grouped",
+      "hidden_dim": 22,
+      "parameters": 625,
+      "tier": "~620",
+      "baseline_variant": null
+    },
+    {
+      "id": "v0_h47",
+      "observation": "distance_v0",
+      "hidden_dim": 47,
+      "parameters": 902,
+      "tier": "~900",
+      "baseline_variant": null
+    },
+    {
+      "id": "v1_h32",
+      "observation": "relative_xy_grouped",
+      "hidden_dim": 32,
+      "parameters": 905,
+      "tier": "~900",
+      "baseline_variant": "v1_grouped"
+    }
+  ]
+}

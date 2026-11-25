@@ -6,7 +6,7 @@ import json
 import time
 from pathlib import Path
 
-from asrs.experiments.design import resolve_case
+from asrs.scenarios.controlled import resolve_case
 from asrs.simulation.domain import digest
 from asrs.simulation.persistent import make_spec, run_trajectory, runtime_info
 from asrs.strategies.relocation import POLICIES, create_strategy
@@ -114,7 +114,7 @@ def main():
                     check(f"{case}-d{seed}", resolved, policy, args.output)
                 )
     if args.scenarios == "all":
-        from asrs.experiments.scenarios import resolve_scenario
+        from asrs.scenarios.randomized import resolve_scenario
 
         for occupancy, demand, inventory_seed, demand_seed in (
             ("O50", "uniform", 0, 0),

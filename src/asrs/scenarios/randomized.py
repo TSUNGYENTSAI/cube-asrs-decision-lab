@@ -2,7 +2,7 @@
 
 import random
 
-from asrs.experiments.design import HOT
+from asrs.scenarios.controlled import HOT
 from asrs.simulation.domain import Rejected, World, digest, fixture
 
 GENERATOR = "asrs-scenario-python-random-v1"

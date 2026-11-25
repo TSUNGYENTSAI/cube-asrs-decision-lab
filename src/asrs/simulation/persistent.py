@@ -139,7 +139,7 @@ def validate_spec(spec):
         ):
             raise Rejected("persistent_spec_hash")
         if "design" in spec:
-            from asrs.experiments.design import validate_design
+            from asrs.scenarios.controlled import validate_design
 
             seed = spec["generator"]["seed"]
             validate_design(

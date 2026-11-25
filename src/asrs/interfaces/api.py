@@ -1,4 +1,4 @@
-from asrs.experiments.design import resolve_case
+from asrs.scenarios.controlled import resolve_case
 from asrs.experiments.independent import evaluate, read_experiment
 from asrs.experiments.persistent import evaluate_matrix, evaluate_persistent, read_study
 from asrs.simulation.persistent import (
