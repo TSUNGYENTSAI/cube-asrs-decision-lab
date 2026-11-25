@@ -66,6 +66,9 @@ Current result references are `?retrieval=`, `?targets=`, `?comparison=` and
 [Research log](experiments/RESEARCH_LOG.md) records observed results, evidence references and limitations.
 Study execution lives in Python modules; notebooks explain and inspect it.
 
+Learning notes (concepts, not experimental evidence):
+[DQN — from Behavior Cloning to Value-based RL](docs/learning/DQN.md).
+
 ## Observation exploration
 
 Open [the exploration notebook](notebooks/observation_exploration.ipynb) in VS Code
