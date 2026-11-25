@@ -291,6 +291,7 @@ observations and limits from existing runs. Dataset collection lives in
 `experiments/demonstrations.py`; context serialization lives in `training/records.py`.
 The representation notebook imports experimental models and study runners from
 `experiments/representation_models.py` and `experiments/representation.py`.
-Notebook exports and outputs stay local; each checked-in notebook is source-only.
+Notebook HTML exports belong in `../generated/` outside the repository;
+each checked-in notebook is source-only.
 Compatible local studies can be reused, with recorded source metadata shown explicitly.
 A code change requires a fresh run before attributing results to that code.
