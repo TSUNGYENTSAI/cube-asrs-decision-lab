@@ -43,7 +43,8 @@ until formal inference/checkpoint support is needed.
 
 Update `experiments/README.md` and `experiments/RESEARCH_LOG.md` for each research stage, with question,
 controls, budget, evidence path, observations and limitations. Keep executable settings in that tree,
-raw outputs under ignored `artifacts/`, and notebook outputs/HTML exports out of Git. Current compact
+raw experiment outputs under ignored `artifacts/`, and notebook HTML exports in
+`../generated/` outside this repository. Keep notebook cell outputs out of Git. Current compact
 stage records are intentional; do not replace them with generated historical result bundles.
 When Context expands, update the explicit record codec and tests, keep encoder information choices
 explicit, and version incompatible contracts. Never relabel cached results as fresh evidence.

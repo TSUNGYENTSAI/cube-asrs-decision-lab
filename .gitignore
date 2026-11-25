@@ -8,5 +8,5 @@ web/dist/
 web/test-results/
 web/.vite/
 .ipynb_checkpoints/
-# Notebook exports are generated evidence; preserve source notebooks in Git.
+# Notebook HTML exports belong in ../generated/; ignore accidental local exports.
 notebooks/*.html

@@ -50,5 +50,16 @@ Test / closed-loop 由 notebook 明確啟用；上述兩個命令只使用 train
    小幅修正由 Git 留存，改變假設則新增清楚命名的設定與紀錄。
 
 Git 保存程式、設定、無輸出的 notebook 與精簡研究紀錄。
-完整資料集、權重、軌跡、圖表與 HTML 匯出保留在本機忽略目錄；需要分享完整證據時，
+完整資料集、權重、軌跡與圖表保留在本機忽略目錄。Notebook HTML 匯出統一放在
+repo 外的 `../generated/`；需要分享完整證據時，
 另行複製整個 study 及其引用的 dataset/runs。Clone 只會取得重跑入口，並不包含這些本機證據。
+
+從 repository root 匯出 notebook HTML：
+
+```bash
+uv run --locked --extra notebook jupyter nbconvert --to html \
+  notebooks/observation_representation.ipynb --output-dir ../generated
+```
+
+這個命令只匯出 notebook 現有內容；若需要執行後的結果，先在 notebook 執行，
+或明確加上 `--execute`。生成 HTML 不放進 `notebooks/`。
