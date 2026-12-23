@@ -290,6 +290,8 @@ def _start_trajectory(
                 record(
                     "task_started", target=target, source=source, depth=current["depth"]
                 )
+                executor.task_index = index
+                executor.task_count = len(spec["workload"])
                 yield from executor.retrieve(target, source, spec["policy"], proposal)
                 record("retrieval_delivered", target=target)
                 op = f"o{executor.operation_count}"

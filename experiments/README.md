@@ -6,6 +6,10 @@
 
 | 階段 | 問題與設定 | 執行／閱讀入口 |
 | --- | --- | --- |
+| 營運模式、資訊與決策 | [協議](operations/PROTOCOL.md)、[研究報告](operations/REPORT.md)、[影片素材](operations/VIDEO_MATERIALS.md)；`operations/*.json` | `python -m asrs.interfaces.operations --config ... --workers 8`；`notebooks/operating_modes.ipynb` |
+| DQN K=0 與精確最優參考 | [協議與結果](neural/DQN_CURRENT_STATE.md)；[discounts](neural/dqn_discounts.json)、[objectives](neural/dqn_objectives.json)、[8 倍樣本](neural/dqn_extended.json) | `asrs-dqn --config ... --workers 8` |
+| PPO fixed validation / extended budget | [40-case evaluation](neural/ppo_evaluation.json)、[200 iterations](neural/ppo_extended.json)，含 Nearest agreement 與 progress-only value 診斷 | `asrs-ppo-evaluate --config ... --training ...`；同一 PPO notebook |
+| PPO K=0 training | [Role-based 256 維、完整 PPO 設計](neural/PPO_CURRENT_STATE.md)；[8-episode inspection](neural/ppo_inspection.json)、[20-iteration pilot](neural/ppo_pilot.json) | `asrs-ppo --config ...`；`notebooks/ppo_relocation.ipynb` |
 | Context exploration | 觀察真實 early/middle/late relocation contexts | `notebooks/observation_exploration.ipynb` |
 | Nearest BC | [Distance + Tiny MLP](neural/distance_bc.json)，確認訓練到推論的路徑 | `asrs-neural collect/train/evaluate` |
 | Model / training budget | 固定 Linear、學習 Linear、MLP；[延長 Linear 預算](neural/model_comparison.json) | `notebooks/model_comparison.ipynb`；baseline 可用 `asrs-neural compare` |
@@ -16,6 +20,9 @@
 
 ```bash
 uv sync --locked --extra neural --extra notebook --extra dev --extra web
+
+uv run --locked --extra neural asrs-ppo --config experiments/neural/ppo_inspection.json
+uv run --locked --extra neural asrs-ppo --config experiments/neural/ppo_pilot.json
 
 uv run --locked --extra neural asrs-neural representations \
   --config experiments/neural/distance_bc.json \
@@ -28,7 +35,14 @@ uv run --locked --extra neural asrs-neural parameters \
   --dataset artifacts/neural/datasets/nearest.json
 ```
 
-`--output` 預設 `artifacts/observation-representation`。相符且完整的本機結果可重用；
+PPO evaluation 的 `--output` 預設 `artifacts/ppo/evaluation`；使用 `--iterations 0 20`
+搭配可選的 `--bc-checkpoint`，或使用 `--iterations 200 --without-baselines` 指定 frozen checkpoints。
+詳細指標與 calibration/scoring
+規則見 [PPO study contract](neural/PPO_CURRENT_STATE.md)。
+
+PPO 的 `--output` 預設 `artifacts/ppo/training`；相符且完整的本機 study 會重用，
+修改實作後加 `--force`。Notebook 顯示原始 run/source，不將快取標成新執行。
+以下 representation 命令的 `--output` 預設 `artifacts/observation-representation`。相符且完整的本機結果可重用；
 載入結果仍是原執行時的證據。修改實作後加 `--force` 重跑。
 `--baseline artifacts/observation-representation/<study-id>` 明確指定既有 baseline；
 設定不相符會報錯。`parameters --force` 會重做額外 widths，既有 baseline 可用

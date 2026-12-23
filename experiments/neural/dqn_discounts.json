@@ -1,0 +1,39 @@
+{
+  "schema": "asrs-dqn-study-v1",
+  "episodes": 1600,
+  "tasks": 100,
+  "partition_start": 1000,
+  "occupancy": "Reference",
+  "demand": "uniform",
+  "seeds": [42, 43, 44, 45, 46],
+  "episode_source": "reduced",
+  "optimizer": {
+    "learning_rate": 0.0003,
+    "batch_size": 256,
+    "updates_per_decision": 0.5,
+    "warmup_decisions": 2000,
+    "replay_capacity": 100000,
+    "target_rate": 0.005,
+    "max_gradient_norm": 1.0
+  },
+  "exploration": {
+    "parallel_episodes": 8,
+    "start": 1.0,
+    "end": 0.05,
+    "decay_fraction": 0.3,
+    "expected_decisions": 120
+  },
+  "objectives": [
+    {"id": "gamma1", "discount": 1.0, "discount_per": "decision", "task_baseline_seconds": 0, "value_scale_seconds": 4800},
+    {"id": "decision99", "discount": 0.99, "discount_per": "decision", "task_baseline_seconds": 0, "value_scale_seconds": 4000},
+    {"id": "decision95", "discount": 0.95, "discount_per": "decision", "task_baseline_seconds": 0, "value_scale_seconds": 800},
+    {"id": "decision90", "discount": 0.9, "discount_per": "decision", "task_baseline_seconds": 0, "value_scale_seconds": 400},
+    {"id": "decision50", "discount": 0.5, "discount_per": "decision", "task_baseline_seconds": 0, "value_scale_seconds": 80},
+    {"id": "decision0", "discount": 0.0, "discount_per": "decision", "task_baseline_seconds": 0, "value_scale_seconds": 40}
+  ],
+  "validation": {
+    "episodes": 40,
+    "partition_start": 1000,
+    "evaluations": 20
+  }
+}

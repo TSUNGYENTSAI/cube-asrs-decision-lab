@@ -2,6 +2,11 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import type { Config, Snapshot, Pose } from "./evidence";
 
+/** The robot rides above the highest carried bin, whose gripper is at 5. */
+const RAIL_Z = 5.08;
+
+export type Scene = Pick<Snapshot, "stacks" | "robot" | "ws">;
+
 function label(text: string, color = "#365171") {
   const c = document.createElement("canvas");
   c.width = 128;
@@ -39,13 +44,13 @@ export class Viewer {
   cutaway = 4;
   selected = "B00";
   pinSelected = false;
-  snapshot: Snapshot;
+  snapshot: Scene;
   pose: Pose;
   container: HTMLElement;
   constructor(
     container: HTMLElement,
     config: Config,
-    snapshot: Snapshot,
+    snapshot: Scene,
     select: (id: string) => void,
   ) {
     this.container = container;
@@ -132,7 +137,7 @@ export class Viewer {
         rail.position.set(
           axis === 0 ? 1 : n - 0.5,
           axis === 0 ? n - 0.5 : 1,
-          4.06,
+          RAIL_Z,
         );
         rail.userData.rail = true;
         this.scene.add(rail);
@@ -142,7 +147,7 @@ export class Viewer {
       new THREE.BoxGeometry(0.065, 1.05, 0.045),
       railMaterial,
     );
-    dockRail.position.set(1, -0.5, 4.06);
+    dockRail.position.set(1, -0.5, RAIL_Z);
     this.scene.add(dockRail);
     const ws = new THREE.Mesh(
       new THREE.BoxGeometry(0.98, 0.98, 0.2),
@@ -161,10 +166,10 @@ export class Viewer {
         roughness: 0.25,
       }),
     );
-    body.position.z = 4.28;
+    body.position.z = RAIL_Z + 0.2;
     this.robot.add(body);
     const marker = label("R0", "#236cf5");
-    marker.position.z = 4.65;
+    marker.position.z = RAIL_Z + 0.57;
     this.robot.add(marker);
     this.scene.add(this.robot);
     const jaw = new THREE.Mesh(
@@ -248,7 +253,7 @@ export class Viewer {
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
   }
-  update(snapshot: Snapshot, pose: Pose) {
+  update(snapshot: Scene, pose: Pose) {
     this.snapshot = snapshot;
     this.pose = pose;
     for (const m of this.bins.values()) m.visible = false;
@@ -283,7 +288,7 @@ export class Viewer {
     this.robot.position.set(pose.xy[0], pose.xy[1], 0);
     this.gripper.position.set(pose.xy[0], pose.xy[1], pose.grip_z);
     this.cable.geometry.setFromPoints([
-      new THREE.Vector3(pose.xy[0], pose.xy[1], 5.05),
+      new THREE.Vector3(pose.xy[0], pose.xy[1], RAIL_Z),
       new THREE.Vector3(pose.xy[0], pose.xy[1], pose.grip_z),
     ]);
     for (const o of this.scene.children)

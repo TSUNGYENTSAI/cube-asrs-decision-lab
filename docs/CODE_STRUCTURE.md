@@ -31,6 +31,9 @@ The step environment receives the same context used by normal simulation.
 delivery, return the target to its stack at task start. Return placement is a
 separate decision from blocker relocation; physical movement stays in the executor.
 
+`strategies/operations.py` contains the rules for [operating days](OPERATING_DAYS.md), where
+a policy also chooses the next released order and where the target returns.
+
 ## Training and NN inference
 
 | Location | Responsibility |

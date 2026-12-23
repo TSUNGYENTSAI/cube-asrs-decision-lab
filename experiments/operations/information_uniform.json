@@ -1,0 +1,32 @@
+{
+  "schema": "asrs-operations-study-v1",
+  "split": "test",
+  "start": 1000,
+  "episodes": 100,
+  "planner": {"visit_horizon": 8, "rollout_horizon": 8, "rollout_samples": 1024},
+  "reference": "baseline",
+  "name": "information_uniform",
+  "score_predictors": true,
+  "conditions": [
+    {"id": "uniform", "demand": "uniform", "visible": 1}
+  ],
+  "policies": [
+    {"id": "baseline", "kind": "rule", "sequencing": "fifo", "relocation": "nearest", "placement": "source"},
+    {"id": "free_return", "kind": "rule", "sequencing": "fifo", "relocation": "nearest", "placement": "cheapest"},
+    {"id": "exact", "kind": "exact"},
+    {"id": "visit_aware:none", "kind": "visit_aware", "belief": {"kind": "none"}},
+    {"id": "visit_aware:frequency_1000", "kind": "visit_aware", "belief": {"kind": "frequency", "history": 1000}},
+    {"id": "visit_aware:transition_1000", "kind": "visit_aware", "belief": {"kind": "transition", "history": 1000}},
+    {"id": "visit_aware:neural_1000", "kind": "visit_aware", "belief": {"kind": "neural", "history": 1000}},
+    {"id": "visit_aware:oracle_1", "kind": "visit_aware", "belief": {"kind": "oracle", "known": 1}},
+    {"id": "visit_aware:oracle_3", "kind": "visit_aware", "belief": {"kind": "oracle", "known": 3}},
+    {"id": "visit_aware:oracle_8", "kind": "visit_aware", "belief": {"kind": "oracle", "known": 8}},
+    {"id": "rollout:none", "kind": "rollout", "belief": {"kind": "none"}, "controls": ["relocate", "place"]},
+    {"id": "rollout:frequency_1000", "kind": "rollout", "belief": {"kind": "frequency", "history": 1000}, "controls": ["relocate", "place"]},
+    {"id": "rollout:transition_1000", "kind": "rollout", "belief": {"kind": "transition", "history": 1000}, "controls": ["relocate", "place"]},
+    {"id": "rollout:neural_1000", "kind": "rollout", "belief": {"kind": "neural", "history": 1000}, "controls": ["relocate", "place"]},
+    {"id": "rollout:oracle_1", "kind": "rollout", "belief": {"kind": "oracle", "known": 1}, "controls": ["relocate", "place"]},
+    {"id": "rollout:oracle_3", "kind": "rollout", "belief": {"kind": "oracle", "known": 3}, "controls": ["relocate", "place"]},
+    {"id": "rollout:oracle_8", "kind": "rollout", "belief": {"kind": "oracle", "known": 8}, "controls": ["relocate", "place"]}
+  ]
+}

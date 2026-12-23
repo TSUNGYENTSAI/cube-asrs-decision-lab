@@ -1,0 +1,18 @@
+{
+  "schema": "asrs-ppo-evaluation-v1",
+  "episodes": 40,
+  "tasks": 100,
+  "split": "validation",
+  "partition_start": 1000,
+  "occupancy": "Reference",
+  "demand": "uniform",
+  "policy_seed": 42,
+  "ppo_action_modes": [
+    "sample",
+    "argmax"
+  ],
+  "stops": {
+    "horizon_ms": 10000000,
+    "wall_seconds": 60
+  }
+}

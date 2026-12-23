@@ -1,0 +1,34 @@
+{
+  "schema": "asrs-ppo-training-v1",
+  "stage": "pilot",
+  "iterations": 20,
+  "episodes_per_rollout": 8,
+  "tasks": 100,
+  "training_seed": 42,
+  "partition_start": 1000,
+  "occupancy": "Reference",
+  "demand": "uniform",
+  "observation": {
+    "id": "role_inventory_v1",
+    "future_k": 0
+  },
+  "optimizer": {
+    "learning_rate": 0.0003,
+    "gae_lambda": 0.95,
+    "clip_ratio": 0.2,
+    "entropy_coefficient": 0.01,
+    "update_epochs": 4,
+    "minibatch_size": 128,
+    "max_gradient_norm": 0.5,
+    "value_loss_coefficient": 0.5,
+    "adam_betas": [
+      0.9,
+      0.999
+    ],
+    "adam_epsilon": 1e-08
+  },
+  "stops": {
+    "horizon_ms": 10000000,
+    "wall_seconds": 60
+  }
+}

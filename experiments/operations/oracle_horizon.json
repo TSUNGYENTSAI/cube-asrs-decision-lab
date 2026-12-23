@@ -1,0 +1,19 @@
+{
+  "schema": "asrs-operations-study-v1",
+  "name": "oracle_horizon",
+  "split": "test",
+  "start": 1000,
+  "episodes": 100,
+  "planner": {"visit_horizon": 8, "rollout_horizon": 16, "rollout_samples": 1024},
+  "reference": "baseline",
+  "conditions": [
+    {"id": "uniform", "demand": "uniform", "visible": 1},
+    {"id": "hotspot", "demand": "hotspot", "visible": 1},
+    {"id": "family", "demand": "family", "visible": 1}
+  ],
+  "policies": [
+    {"id": "baseline", "kind": "rule", "sequencing": "fifo", "relocation": "nearest", "placement": "source"},
+    {"id": "true_h16", "kind": "rollout", "belief": {"kind": "true"}, "controls": ["relocate", "place"]},
+    {"id": "oracle_8_h16", "kind": "rollout", "belief": {"kind": "oracle", "known": 8}, "controls": ["relocate", "place"]}
+  ]
+}

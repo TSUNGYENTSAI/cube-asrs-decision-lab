@@ -1,0 +1,27 @@
+{
+  "schema": "asrs-operations-study-v1",
+  "split": "test",
+  "start": 1000,
+  "episodes": 100,
+  "planner": {"visit_horizon": 8, "rollout_horizon": 8, "rollout_samples": 1024},
+  "reference": "baseline",
+  "name": "interactions",
+  "conditions": [
+    {"id": "uniform", "demand": "uniform"},
+    {"id": "hotspot", "demand": "hotspot"},
+    {"id": "family", "demand": "family"},
+    {"id": "distinct", "demand": "distinct", "orders": 27}
+  ],
+  "policies": [
+    {"id": "baseline", "kind": "rule", "sequencing": "fifo", "relocation": "nearest", "placement": "source"},
+    {"id": "none", "kind": "rollout", "belief": {"kind": "none"}, "controls": [], "objective": "finish"},
+    {"id": "order", "kind": "rollout", "belief": {"kind": "none"}, "controls": ["order"], "objective": "finish"},
+    {"id": "relocate", "kind": "rollout", "belief": {"kind": "none"}, "controls": ["relocate"], "objective": "finish"},
+    {"id": "place", "kind": "rollout", "belief": {"kind": "none"}, "controls": ["place"], "objective": "finish"},
+    {"id": "order+relocate", "kind": "rollout", "belief": {"kind": "none"}, "controls": ["order", "relocate"], "objective": "finish"},
+    {"id": "order+place", "kind": "rollout", "belief": {"kind": "none"}, "controls": ["order", "place"], "objective": "finish"},
+    {"id": "relocate+place", "kind": "rollout", "belief": {"kind": "none"}, "controls": ["relocate", "place"], "objective": "finish"},
+    {"id": "order+relocate+place", "kind": "rollout", "belief": {"kind": "none"}, "controls": ["order", "relocate", "place"], "objective": "finish"},
+    {"id": "rules_both", "kind": "rule", "sequencing": "cheapest", "relocation": "nearest", "placement": "cheapest"}
+  ]
+}
