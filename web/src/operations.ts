@@ -11,6 +11,7 @@ type Side = { run: string; replay: OperationReplay; viewer: Viewer };
 
 const CASES: Record<string, string> = {
   "return-moment": "只改一次放回的位置",
+  "sequence-moment": "只交換兩張訂單的順序",
   "batch-day": "訂單一次到齊",
   "no-repeats-day": "訂單一次到齊，27 張不重複",
   "busy-online-day": "訂單陸續進來，系統忙碌",
@@ -21,6 +22,8 @@ const CASES: Record<string, string> = {
 const RUNS: Record<string, string> = {
   cheapest: "放回最近的空位",
   farther: "放回遠 3 秒的空位",
+  "first-in-first-out": "先到先做：先拿下面的箱子",
+  "upper-bin-first": "先拿上面的箱子",
   baseline: "基準：先到先做・放原位",
   free_return: "只放開放回：放最近",
   reorder: "只放開順序：省時優先",

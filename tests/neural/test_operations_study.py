@@ -30,8 +30,10 @@ from asrs.experiments.operations_audit import audit_study
 from asrs.experiments.operations_traces import (
     covering_moments,
     export_moment,
+    export_sequence_moment,
     export_traces,
     one_return_changed,
+    orders_under_the_next,
 )
 from asrs.experiments.planning import RolloutPlanner, VisitAwarePolicy, YardBatch
 from asrs.scenarios.orders import batch_orders, demand_transition, sample_requests
@@ -252,3 +254,27 @@ def test_changing_one_return_leaves_the_day_before_it_unchanged(tmp_path):
     assert summary == one_return_changed(scenario, orders, order)
     index = export_moment(tmp_path, split="validation", index=3000, order=order)
     assert index["saved_after_next"] == summary["saved_after_next"]
+
+
+def test_swapping_two_orders_changes_only_their_sequence(tmp_path):
+    found = []
+    index = 2999
+    while not found:
+        index += 1
+        scenario, orders = resolve_case("validation", index, {"demand": "uniform"})
+        found = orders_under_the_next(scenario, orders[:12])
+    order = found[0]
+    report = export_sequence_moment(
+        tmp_path, split="validation", index=index, order=order
+    )
+    runs = [
+        json.loads((tmp_path / "sequence-moment" / f"{name}.json").read_text())
+        for name in ("first-in-first-out", "upper-bin-first")
+    ]
+    served = [[row["order"] for row in run["rows"]] for run in runs]
+    assert served[0] == list(range(order + 2))
+    assert served[1] == [*range(order), order + 1, order]
+    assert runs[0]["rows"][:order] == runs[1]["rows"][:order]
+    assert report["saved"] == (
+        (runs[0]["completion_ms"] - runs[1]["completion_ms"]) / 1000
+    )

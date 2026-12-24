@@ -141,23 +141,96 @@ def one_return_changed(scenario, orders, order, *, trace=False):
     return (summary, cheapest, other) if trace else summary
 
 
-def export_moment(output, *, split, index, order):
-    """Write both versions of one changed return for a close-up."""
-    scenario, orders = resolve_case(split, index, {"demand": "uniform"})
-    summary, cheapest, other = one_return_changed(scenario, orders, order, trace=True)
-    for name, (result, trace) in (("cheapest", cheapest), ("farther", other)):
+class SwapOnce(RulePolicy):
+    """First in, first out, except that one order lets the following order go first."""
+
+    def __init__(self, order=None):
+        super().__init__("fifo", "nearest", "cheapest")
+        self.id += "" if order is None else f":order{order + 1}-before-{order}"
+        self.next_order = lambda view: int(len(view.history) == order)
+
+
+def orders_under_the_next(scenario, orders):
+    """Orders whose bin lies under the bin that the following order needs."""
+    result, trace = run_operation(scenario, orders, SwapOnce(), trace=True)
+    moved = [
+        (motion["start"], motion["bin"])
+        for motion in trace["intervals"]
+        if motion["phase"] == "Grip" and motion["purpose"] == "blocker"
+    ]
+    rows = result["rows"]
+    return [
+        now["order"]
+        for now, following in zip(rows, rows[1:])
+        if any(
+            bin_id == following["bin"] and now["start_ms"] <= start < now["finished_ms"]
+            for start, bin_id in moved
+        )
+    ]
+
+
+def one_pair_swapped(scenario, orders, order, *, trace=False):
+    """The same day until `order`; then that order and the next in either sequence.
+
+    Both versions serve the same orders, so `saved` compares equal work.
+    """
+    day = orders[: order + 2]
+    first_in = run_operation(scenario, day, SwapOnce(), trace=trace)
+    swapped = run_operation(scenario, day, SwapOnce(order), trace=trace)
+    base, other = (first_in[0], swapped[0]) if trace else (first_in, swapped)
+    summary = {
+        "order": order,
+        "blockers_first_in_first_out": [r["blockers"] for r in base["rows"][order:]],
+        "blockers_swapped": [r["blockers"] for r in other["rows"][order:]],
+        "saved": (base["completion_ms"] - other["completion_ms"]) / 1000,
+    }
+    return (summary, first_in, swapped) if trace else summary
+
+
+def write_moment(output, name, runs, report):
+    """Write both versions of one changed decision for a close-up."""
+    for run, (result, trace) in runs.items():
         check_motion({**result, **trace})
         publish_json(
-            Path(output) / "return-moment" / f"{name}.json",
+            Path(output) / name / f"{run}.json",
             {"schema": SCHEMA, **result, **trace},
         )
-    report = {
-        "schema": SCHEMA,
-        "case_index": index,
-        "split": split,
-        "selection": "earliest case that equals the median cost and net gain of all "
-        "returns that cover the next order, where the change leaves nothing to dig",
-        **summary,
-    }
-    publish_json(Path(output) / "return-moment" / "index.json", report)
+    report = {"schema": SCHEMA, **report}
+    publish_json(Path(output) / name / "index.json", report)
     return report
+
+
+def export_moment(output, *, split, index, order):
+    """One target returned to the cheapest or to the best other stack."""
+    scenario, orders = resolve_case(split, index, {"demand": "uniform"})
+    summary, cheapest, other = one_return_changed(scenario, orders, order, trace=True)
+    return write_moment(
+        output,
+        "return-moment",
+        {"cheapest": cheapest, "farther": other},
+        {
+            "case_index": index,
+            "split": split,
+            "selection": "earliest case that equals the median cost and net gain of all "
+            "returns that cover the next order, where the change leaves nothing to dig",
+            **summary,
+        },
+    )
+
+
+def export_sequence_moment(output, *, split, index, order):
+    """Two orders of one stack, the lower or the upper bin first."""
+    scenario, orders = resolve_case(split, index, {"demand": "uniform"})
+    summary, first_in, swapped = one_pair_swapped(scenario, orders, order, trace=True)
+    return write_moment(
+        output,
+        "sequence-moment",
+        {"first-in-first-out": first_in, "upper-bin-first": swapped},
+        {
+            "case_index": index,
+            "split": split,
+            "selection": "earliest case that equals the median gain of all orders that "
+            "have only the next order's bin on top, where the swap leaves nothing to dig",
+            **summary,
+        },
+    )

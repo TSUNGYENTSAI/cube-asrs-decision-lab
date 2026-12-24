@@ -10,7 +10,7 @@
 | 0–4 秒 | Where should this box go? | `?case=batch-day&left=baseline&right=&t=51`：第 3 張訂單，要先搬開一箱 | 畫面還不會亮起可選的目的地 |
 | 4–9 秒 | …within 0.2% of optimal. | Nearest 4,416 s、最優 4,407 s、最好的 DQN 4,485 s（3.1） | 74 分鐘只差 9 秒，並排回放看不出差別，要用數字或長條圖。標明 *future orders unknown* |
 | 9–13 秒 | But what if we optimize a different decision? | 同一天拉遠，顯示等待中的訂單 | 畫面還沒有訂單列 |
-| 13–21 秒 | Choose the next order. Choose where to return each box. | 放回：`?case=return-moment`（現在多 3 秒，下一張少翻一箱，淨省 8 秒） | 「選下一張」還沒有單獨的特寫案例 |
+| 13–21 秒 | Choose the next order. Choose where to return each box. | 順序：`?case=sequence-moment`（同樣兩張訂單交換先後，少翻一箱，省 14 秒）。放回：`?case=return-moment`（現在多 3 秒，下一張少翻一箱，淨省 8 秒） | 兩個特寫是單一時刻的例子，不能拿秒數推算整天 |
 | 21–26 秒 | 74 → 41 minutes | `?case=batch-day&left=baseline&right=planner_finish`（73:52 → 40:52） | 見下方「並排鏡頭」。標明 *all orders known* |
 | 26–30 秒 | Optimize the right problem first. | 決策範圍圖 | 尚未製作 |
 

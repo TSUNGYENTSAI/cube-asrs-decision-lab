@@ -29,13 +29,14 @@ python3 -m http.server 8080
 | 問題放大後 Nearest 輸給 Emptiest（+186 秒變 −71 秒） | `stats/rule_map_test.json`，`uniform_27bins_{1,100}visible/*` | 100 天 × 100 張 | 同一天的另一條規則 | 反轉的原因，沒有檢驗 |
 | 最忙時平均等待少 69%，最閒時只少 5 秒 | `stats/operating_modes.json` | 100 天 × 100 張，四種到達速度 | 各條件的 `baseline` | 長期穩定性 |
 | 需求有規律時預測省 9–21%；過時的預測慢 379 秒 | `stats/information_{hotspot,family}.json` | 歷史 1,000 筆；每次只看得到目前的訂單；往後看 8 筆 | `rollout:none` | 真實訂單；「神經網路沒用」 |
+| 預測能拿回「已知後 8 筆」效益的 83–85%（熱門）、44–47%（關聯） | `stats/matched_horizon.json` 與 `stats/oracle_horizon.json`，`*_h16` | 看到結果後才加的診斷；歷史 1,000 筆；往後看 16 筆 | `none_h16` | 聯合最優的上限；往後看 8 筆的結果 |
 | 一條規則用到底，平均只多花 0.4%，最差 2.3% | `stats/rule_map_{validation,test}.json` | 36 種情境 × 12 條規則 × 100 天；在 validation 選、test 評分 | 每種情境各自的最佳規則 | 這 12 條以外的策略 |
 
 完整說明在 `docs/REPORT.md`，每個鏡頭的建議與限制在 `docs/VIDEO_MATERIALS.md`。
 
 ## 欄位
 
-**`runs/index.json`**：7 個案例與各自的策略。`index.case_index` 是那一天的編號，`index.selection` 是挑選方式。
+**`runs/index.json`**：8 個案例與各自的策略。`index.case_index` 是那一天的編號，`index.selection` 是挑選方式。
 
 **`runs/<案例>/<策略>.json`**：一天的完整過程，時間單位都是毫秒（模擬時間）。
 

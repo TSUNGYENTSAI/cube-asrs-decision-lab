@@ -274,5 +274,6 @@ FIFO 的計算經過逐決策比對。挑最便宜的訂單會延後困難訂單
 後續若再選擇設定，需要新的 untouched cases。Owner 決定研究到此停止，接著討論影片敘事。
 
 Review 後的整理（2026-12-24）：補齊 8 種決策組合的附錄、收斂 RL 與自適應的論述；新增 `/operations.html`
-並排回放與 `scripts/export-video-data.py`（[數據包說明](operations/VIDEO_DATA.md)）。回收比例因 horizon 口徑不一致而移除；
-同口徑診斷 `matched_horizon`（修訂 E）尚未完成。
+並排回放與 `scripts/export-video-data.py`（[數據包說明](operations/VIDEO_DATA.md)）。先前的回收比例混用 H=8 與 H=16，
+已由同口徑診斷 `matched_horizon/93d5de7a-0deb-4e4c-bd0f-91f387e3f011`（修訂 E，1,500 episodes）取代：
+預測拿回「已知後 8 筆」效益的 83–85%（熱門）與 44–47%（關聯）；結論不變。
