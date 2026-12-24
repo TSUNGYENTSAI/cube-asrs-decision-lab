@@ -8,13 +8,16 @@ from asrs.simulation.persistent import (
     run_trajectory,
     save_result,
 )
+from asrs.simulation.operations import check_motion
 from asrs.strategies.relocation import PERSISTENT_POLICIES, POLICIES
 
 """Local synchronous bridge. All execution shares the headless runner."""
 
+import json
 import os
 import threading
 from contextlib import contextmanager
+from pathlib import Path
 from typing import Literal
 
 from fastapi import FastAPI, HTTPException
@@ -248,3 +251,39 @@ def persistent_fixture(case_id: str):
         return {"config": config, "snapshot": World(config).snapshot()}
     except ArtifactError as error:
         raise HTTPException(422, str(error)) from error
+
+
+# Operating-day traces are rebuilt from motion here; the viewer only shows the result.
+def operation_traces():
+    folders = (Path(artifact_root()) / "operations" / "traces").glob("*/index.json")
+    traces = {}
+    for index_path in sorted(folders):
+        index = json.loads(index_path.read_text())
+        files = [Path(day["file"]).name for day in index.get("days", [])] or sorted(
+            path.name for path in index_path.parent.glob("*.json") if path != index_path
+        )
+        traces[index_path.parent.name] = {
+            "index": index,
+            "runs": {Path(file).stem: index_path.parent / file for file in files},
+        }
+    return traces
+
+
+@app.get("/api/operations/traces")
+def list_operation_traces():
+    return [
+        {"name": name, "index": trace["index"], "runs": list(trace["runs"])}
+        for name, trace in operation_traces().items()
+    ]
+
+
+@app.get("/api/operations/traces/{name}/{run}")
+def operation_trace(name: str, run: str):
+    path = operation_traces().get(name, {"runs": {}})["runs"].get(run)
+    if path is None or not path.is_file():
+        raise HTTPException(404, "operation trace not found")
+    trace = json.loads(path.read_text())
+    try:
+        return {**trace, "custody": check_motion(trace)}
+    except (KeyError, ValueError) as error:
+        raise HTTPException(422, f"trace does not match its result: {error}") from error

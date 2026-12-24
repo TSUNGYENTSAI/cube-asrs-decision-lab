@@ -63,6 +63,8 @@ class Executor(sim.Component):
         self.decision_policy = decision_policy
         self.policy_seed = policy_seed
         self.strategy = None
+        self.task_index = None
+        self.task_count = None
 
     def now(self):
         return int(self.env.now())
@@ -214,6 +216,8 @@ class Executor(sim.Component):
                     target=target,
                     blocker=bin_id,
                     source=source,
+                    task_index=self.task_index,
+                    task_count=self.task_count,
                     state=world.snapshot(),
                     candidates=tuple(Candidate(**c) for c in candidates),
                     stack_distances=world.stack_distances(source),

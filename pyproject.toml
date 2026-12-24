@@ -21,6 +21,9 @@ notebook = [
 ]
 
 [project.scripts]
+asrs-dqn = "asrs.interfaces.dqn:main"
+asrs-ppo-evaluate = "asrs.interfaces.ppo_evaluation:main"
+asrs-ppo = "asrs.interfaces.ppo:main"
 asrs-neural = "asrs.interfaces.neural:main"
 asrs = "asrs.interfaces.cli:main"
 

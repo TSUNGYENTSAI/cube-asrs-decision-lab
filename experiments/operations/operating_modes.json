@@ -1,0 +1,25 @@
+{
+  "schema": "asrs-operations-study-v1",
+  "split": "test",
+  "start": 1000,
+  "episodes": 100,
+  "planner": {"visit_horizon": 8, "rollout_horizon": 8, "rollout_samples": 1024},
+  "reference": "baseline",
+  "name": "operating_modes",
+  "conditions": [
+    {"id": "batch", "demand": "uniform"},
+    {"id": "online_88s", "demand": "uniform", "mean_interval_seconds": 88},
+    {"id": "online_55s", "demand": "uniform", "mean_interval_seconds": 55},
+    {"id": "online_44s", "demand": "uniform", "mean_interval_seconds": 44},
+    {"id": "online_35s", "demand": "uniform", "mean_interval_seconds": 35}
+  ],
+  "policies": [
+    {"id": "baseline", "kind": "rule", "sequencing": "fifo", "relocation": "nearest", "placement": "source"},
+    {"id": "free_return", "kind": "rule", "sequencing": "fifo", "relocation": "nearest", "placement": "cheapest"},
+    {"id": "reorder", "kind": "rule", "sequencing": "cheapest", "relocation": "nearest", "placement": "source"},
+    {"id": "both", "kind": "rule", "sequencing": "cheapest", "relocation": "nearest", "placement": "cheapest"},
+    {"id": "both_with_patience", "kind": "rule", "sequencing": "cheapest_unless_late", "relocation": "nearest", "placement": "cheapest"},
+    {"id": "planner_finish", "kind": "rollout", "belief": {"kind": "none"}, "controls": ["order", "relocate", "place"], "objective": "finish"},
+    {"id": "planner_waiting", "kind": "rollout", "belief": {"kind": "none"}, "controls": ["order", "relocate", "place"], "objective": "waiting"}
+  ]
+}

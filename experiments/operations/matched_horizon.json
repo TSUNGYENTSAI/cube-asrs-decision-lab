@@ -1,0 +1,21 @@
+{
+  "schema": "asrs-operations-study-v1",
+  "name": "matched_horizon",
+  "split": "test",
+  "start": 1000,
+  "episodes": 100,
+  "planner": {"visit_horizon": 8, "rollout_horizon": 16, "rollout_samples": 1024},
+  "reference": "baseline",
+  "conditions": [
+    {"id": "uniform", "demand": "uniform", "visible": 1},
+    {"id": "hotspot", "demand": "hotspot", "visible": 1},
+    {"id": "family", "demand": "family", "visible": 1}
+  ],
+  "policies": [
+    {"id": "baseline", "kind": "rule", "sequencing": "fifo", "relocation": "nearest", "placement": "source"},
+    {"id": "none_h16", "kind": "rollout", "belief": {"kind": "none"}, "controls": ["relocate", "place"]},
+    {"id": "frequency_1000_h16", "kind": "rollout", "belief": {"kind": "frequency", "history": 1000}, "controls": ["relocate", "place"]},
+    {"id": "transition_1000_h16", "kind": "rollout", "belief": {"kind": "transition", "history": 1000}, "controls": ["relocate", "place"]},
+    {"id": "neural_1000_h16", "kind": "rollout", "belief": {"kind": "neural", "history": 1000}, "controls": ["relocate", "place"]}
+  ]
+}

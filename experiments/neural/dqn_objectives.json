@@ -1,0 +1,36 @@
+{
+  "schema": "asrs-dqn-study-v1",
+  "episodes": 1600,
+  "tasks": 100,
+  "partition_start": 1000,
+  "occupancy": "Reference",
+  "demand": "uniform",
+  "seeds": [42, 43, 44, 45, 46],
+  "episode_source": "reduced",
+  "optimizer": {
+    "learning_rate": 0.0003,
+    "batch_size": 256,
+    "updates_per_decision": 0.5,
+    "warmup_decisions": 2000,
+    "replay_capacity": 100000,
+    "target_rate": 0.005,
+    "max_gradient_norm": 1.0
+  },
+  "exploration": {
+    "parallel_episodes": 8,
+    "start": 1.0,
+    "end": 0.05,
+    "decay_fraction": 0.3,
+    "expected_decisions": 120
+  },
+  "objectives": [
+    {"id": "gamma1_baseline", "discount": 1.0, "discount_per": "task", "task_baseline_seconds": 46, "value_scale_seconds": 100},
+    {"id": "task95", "discount": 0.95, "discount_per": "task", "task_baseline_seconds": 0, "value_scale_seconds": 920},
+    {"id": "task95_baseline", "discount": 0.95, "discount_per": "task", "task_baseline_seconds": 46, "value_scale_seconds": 100}
+  ],
+  "validation": {
+    "episodes": 40,
+    "partition_start": 1000,
+    "evaluations": 20
+  }
+}

@@ -27,6 +27,10 @@ class DecisionContext:
     stack_positions: dict[str, tuple[int, int]]
     # Raw Manhattan grid distances from source; legality is separate.
     stack_distances: dict[str, int]
+    # Current zero-based task index and planned count; no request identities.
+    # Independent Retrieval and older raw contexts do not supply this metadata.
+    task_index: int | None = None
+    task_count: int | None = None
 
     @property
     def legal_candidates(self):

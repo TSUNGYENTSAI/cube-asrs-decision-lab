@@ -134,9 +134,10 @@ The focused browser check runs a real 100-task comparison, reads paired rows and
 
 ## Extension boundaries
 
-The implemented return rule is return-to-source-at-task-start. Alternative return
-placement, variable geometry, SKU/order models and multiple robots are future
-research, not current capabilities. Any new action must define its legality,
+The return rule in this lifecycle is return-to-source-at-task-start. Order release,
+sequencing and other return placements belong to the separate
+[operating-day lifecycle](OPERATING_DAYS.md). Variable geometry, SKU/order models and
+multiple robots are future research, not current capabilities. Any new action must define its legality,
 observation and completion boundary before it becomes an experiment treatment.
 
 Controlled occupancy/demand/horizon comparisons are implemented; see

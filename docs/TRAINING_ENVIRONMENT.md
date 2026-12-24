@@ -46,6 +46,12 @@ action space. Candidates are ordered by stack rank, independently of strategy.
 Snapshot, position and distance dictionaries can be read or edited locally without
 mutating the World, scenario geometry or subsequent contexts.
 The context carries no future requests, workload seed or simulator reference.
+Persistent contexts additionally supply zero-based `task_index` and planned `task_count`.
+Task index tracks retrieval tasks rather than relocation decisions; tasks without relocation
+produce no context. Independent Retrieval leaves both values `None`.
+The raw record codec preserves absent historical metadata as unknown. These optional fields
+do not alter existing BC encoders. The experimental PPO encoder requires known progress;
+see [the current-state study contract](../experiments/neural/PPO_CURRENT_STATE.md).
 
 `reset` returns a decision or a terminal outcome. An episode without relocations
 runs to completion without inventing decisions. `step(destination_stack_id)`
