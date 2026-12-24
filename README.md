@@ -167,3 +167,8 @@ In Chinese:
 The direction is mine, and the code was written together with Claude. The scenarios, the
 geometry and the timing are made up for this project. It contains no code, confidential
 material, customer data or performance figures of a former employer.
+
+## License
+
+[MIT](LICENSE). The packages it uses keep their own licenses, see
+[dependency notices](docs/DEPENDENCIES.md).
